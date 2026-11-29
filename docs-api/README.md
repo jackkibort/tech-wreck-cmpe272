@@ -26,7 +26,12 @@ docker compose --env-file ../.env -f compose.yaml -f compose.dev.yaml up -d --bu
 ```
 
 Database credentials (`secret/securehr/docs/db`) are read from HashiCorp Vault via AppRole at
-startup (`DOCS_VAULT_ROLE_ID` and `DOCS_VAULT_SECRET_ID`).
+startup (`DOCS_VAULT_ROLE_ID` and `DOCS_VAULT_SECRET_ID`). Before starting `docs-api` for the
+first time, create the application database logins and staging database:
+
+```bash
+docs-api/scripts/bootstrap-db.sh
+```
 
 ## Demo document seed & reset
 
