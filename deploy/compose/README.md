@@ -21,10 +21,14 @@ shared networks and the list of area files; every service is defined in its owne
 | `backend/compose.yaml` | api, api-migrate (profile `migrate`) | Sabari |
 | `edge/compose.yaml` | edge | Arthi |
 | `frontend/compose.yaml` | ui | Arthi |
+| `secrets/compose.yaml` | vault | Jack |
+| `directory/compose.yaml` | ldap | Jack |
+| `identity/compose.yaml` | keycloak, keycloak-db | Jack |
+| `docs-api/compose.yaml` | docs-api, docs-db | Jack |
 | `ci/compose.yaml` | jenkins, smee | Samhitha |
 | `observability/compose.yaml` | loki, alloy, grafana | Samhitha |
 
-Other areas are added to the `include:` list as their Compose file lands on main.
+Every area with a Compose file is now included.
 
 ## Networks (Section 4.2)
 

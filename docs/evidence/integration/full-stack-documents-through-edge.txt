@@ -1,0 +1,14 @@
+$ ~/.cache/securehr-test/docs-test.sh
+HR upload payslip -> 201
+HR upload policy -> 201
+HR upload non-PDF named .pdf -> 400 File contents do not match the declared file extension.
+Employee upload -> 403
+Employee list -> ["Remote work policy","Payslip November 2026","Remote work policy"]
+Employee2 list -> ["Remote work policy","Remote work policy"]
+Employee downloads own payslip -> 200
+Employee2 downloads that payslip -> 403
+Employee deletes -> 403
+HR deletes -> 204
+HR downloads deleted -> 404
+
+[exit code 0] 2026-11-29 13:10 PST

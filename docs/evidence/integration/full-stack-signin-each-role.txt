@@ -1,0 +1,21 @@
+$ ~/.cache/securehr-test/signin-all.sh
+USER            MFA  ROLES             EMP_NO  AUDIENCE
+demo.employee   no   EMPLOYEE          10012   securehr-docs,securehr-api,account
+demo.manager    no   EMPLOYEE,MANAGER  110567  securehr-docs,securehr-api,account
+demo.employee2  no   EMPLOYEE          10041   securehr-docs,securehr-api,account
+demo.hradmin    yes  EMPLOYEE,HR_ADMIN 10005   securehr-docs,securehr-api,account
+demo.auditor    yes  AUDITOR           -       securehr-docs,securehr-api,account
+
+HTTP status through the edge            employee   manager employee2   hradmin   auditor
+GET /api/me                                  200       200       200       200       403
+GET /api/employees?size=1                    200       200       200       200       403
+GET /api/employees/10001                     403       200       403       200       403
+GET /api/employees/10001/salaries            403       403       403       200       403
+GET /api/org/10001                           200       200       200       200       403
+GET /api/departments                         200       200       200       200       403
+GET /api/documents                           200       200       200       200       403
+GET /api/export/employees?deptNo=d005        403       403       403       200       403
+GET /api/health                              404       404       404       404       404
+GET /api/documents/health                    404       404       404       404       404
+
+[exit code 0] 2026-11-29 13:08 PST

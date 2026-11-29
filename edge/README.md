@@ -67,6 +67,7 @@ same way. 429 responses carry `Retry-After`.
 | ID | Scope | Reason |
 |---|---|---|
 | 1000 | `ARGS:password*` on Keycloak `/realms/*/login-actions/` only | Strong passwords trip SQL injection rules and would block correct logins (and count toward lockout). Keycloak only binds the password against LDAP. Brute force is covered by rate limits and Keycloak lockout. |
+| 1001 | Outbound rule 953100 only, on `grafana.*` and `staging.grafana.*` | Grafana's own pages contain `SQLConnect`, which this PHP-leak rule flags; the outbound block cuts the page off mid-response so Grafana never loads. SecureHR runs no PHP. Every other rule still applies to Grafana. |
 
 Add new exceptions only with a reason, as narrow as possible, and list them here.
 
