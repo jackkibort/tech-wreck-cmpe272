@@ -7,7 +7,10 @@ FROM owasp/modsecurity-crs:4.30.0-nginx-alpine-202611190211
 # The image refuses ports below 1024 for its unprivileged user, so that check is removed; the
 # Compose file lowers the unprivileged port floor for this container only (see compose.yaml).
 USER root
-RUN rm /docker-entrypoint.d/01-check-low-port.sh
+RUN rm /docker-entrypoint.d/01-check-low-port.sh \
+    # The pinned base image carries the Alpine packages it was built with; pick up security fixes
+    # released since then so the image scan passes (Section 11.2, stage 10).
+    && apk upgrade --no-cache
 USER nginx
 
 ENV PORT=80 \
