@@ -79,7 +79,10 @@ Add new exceptions only with a reason, as narrow as possible, and list them here
   target fields are empty because the edge never decodes tokens.
 - Paths are logged without query strings, so OIDC authorization codes and search terms never
   reach the logs.
-- ModSecurity's audit log (the matched rules) is JSON on stdout; NGINX errors go to stderr.
+- ModSecurity's audit log is JSON on stdout with only the record header and matched-rule
+  messages (parts A, H, Z), written for rule matches and 5xx errors. Request and response
+  headers and bodies are never logged, so tokens and form fields stay out of Loki. NGINX
+  errors go to stderr.
 
 ## How to run
 

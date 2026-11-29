@@ -22,9 +22,14 @@ ENV PORT=80 \
     # The request-body limit sits just above the 10 MB upload cap so NGINX, not ModSecurity,
     # rejects oversized uploads with a clear 413.
     MODSEC_REQ_BODY_LIMIT=10600000 \
-    # Firewall audit log as JSON on stdout, collected by Alloy (Section 0.10).
+    # Firewall audit log as JSON on stdout, collected by Alloy (Section 0.10). Only the record
+    # header and the matched-rule messages are written (parts A, H, Z), never request or response
+    # headers or bodies, which would put bearer tokens and login form fields in the logs. Records
+    # are written for rule matches and 5xx errors only, not for every 401/403 the APIs return.
     MODSEC_AUDIT_LOG=/dev/stdout \
     MODSEC_AUDIT_LOG_FORMAT=JSON \
+    MODSEC_AUDIT_LOG_PARTS=AHZ \
+    MODSEC_AUDIT_LOG_RELEVANT_STATUS="^5" \
     ERRORLOG=/dev/stderr \
     LOGLEVEL=warn
 
