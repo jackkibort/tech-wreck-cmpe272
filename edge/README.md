@@ -74,7 +74,8 @@ Add new exceptions only with a reason, as narrow as possible, and list them here
 - Access log: one JSON object per line on stdout. Ordinary requests have `log_type: app`.
   Responses the edge generated itself are audit events: 403 → `event_type: WAF_BLOCK`,
   429 → `event_type: RATE_LIMITED`, both with `outcome: DENIED`, plus `request_id`,
-  `source_ip` and `resource`.
+  `source_ip` and `resource`. Every line carries the full Section 11.1 field set; the actor and
+  target fields are empty because the edge never decodes tokens.
 - Paths are logged without query strings, so OIDC authorization codes and search terms never
   reach the logs.
 - ModSecurity's audit log (the matched rules) is JSON on stdout; NGINX errors go to stderr.

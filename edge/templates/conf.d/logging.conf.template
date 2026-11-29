@@ -20,6 +20,8 @@ map $edge_event_type $edge_outcome {
     ""      "";
 }
 
+# Every line carries the full Section 11.1 audit field set. The edge never decodes tokens, so it
+# cannot know the caller: actor and target fields are always empty here.
 log_format securehr_json escape=json
     '{'
     '"timestamp":"$time_iso8601",'
@@ -27,6 +29,10 @@ log_format securehr_json escape=json
     '"log_type":"$edge_log_type",'
     '"event_type":"$edge_event_type",'
     '"outcome":"$edge_outcome",'
+    '"actor_username":"",'
+    '"actor_emp_no":null,'
+    '"actor_roles":[],'
+    '"target_emp_no":null,'
     '"request_id":"$securehr_request_id",'
     '"source_ip":"$remote_addr",'
     '"host":"$host",'
