@@ -83,13 +83,16 @@ Node.js 22 (only for frontend development).
    the demo users and secrets as described in `/directory`, `/identity` and `/secrets` (Jack).
 4. **Database:** import and verify the dataset, create the database users and apply the
    indexes: [database/README.md](database/README.md) (Sabari).
-5. **Start the stack:**
+5. **CI credentials:** the stack includes Jenkins, which reads its GitHub and end-to-end
+   credentials from Vault. Write them to `ci/secrets/` (git-ignored) with
+   `ci/scripts/fetch-ci-secrets.sh`; see [ci/README.md](ci/README.md) (Samhitha).
+6. **Start the stack:**
 
    ```bash
    docker compose -p securehr-prod --env-file .env -f deploy/compose/compose.yaml up -d --build
    ```
 
-6. **Open** <https://securehr.local> and sign in with a demo account.
+7. **Open** <https://securehr.local> and sign in with a demo account.
 
 See [deploy/compose/README.md](deploy/compose/README.md) for the Compose layout.
 

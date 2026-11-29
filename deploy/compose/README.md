@@ -20,6 +20,8 @@ shared networks and the list of area files; every service is defined in its owne
 | `backend/compose.yaml` | api, api-migrate (profile `migrate`) | Sabari |
 | `edge/compose.yaml` | edge | Arthi |
 | `frontend/compose.yaml` | ui | Arthi |
+| `ci/compose.yaml` | jenkins, smee | Samhitha |
+| `observability/compose.yaml` | loki, alloy, grafana | Samhitha |
 
 Other areas are added to the `include:` list as their Compose file lands on main.
 
@@ -45,7 +47,9 @@ docker compose -p securehr-prod --env-file .env -f deploy/compose/compose.yaml u
 ```
 
 `--env-file .env` matters: without it Compose looks for `.env` next to this file instead of at the
-repository root.
+repository root. Starting everything also starts Jenkins, which needs its credential files in
+`ci/secrets/` first (`ci/scripts/fetch-ci-secrets.sh`, see `ci/README.md`). Jenkins' own deploy
+stages start only `edge`, `ui`, `api` and `docs-api`, so they never need those files.
 
 Check the merged configuration without starting anything:
 
