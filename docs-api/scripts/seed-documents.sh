@@ -102,14 +102,14 @@ upload_doc() {
 
 make_pdf "${TMP_DIR}/handbook.pdf" "SecureHR Employee Handbook 2026"
 make_pdf "${TMP_DIR}/security-policy.pdf" "SecureHR Acceptable Use and Data Security Policy"
-make_pdf "${TMP_DIR}/payslip-10001.pdf" "Payslip Nov 2026 - Employee 10001"
-make_pdf "${TMP_DIR}/review-10001.pdf" "Annual Performance Review 2026 - Employee 10001"
+make_pdf "${TMP_DIR}/payslip-10012.pdf" "Payslip Nov 2026 - Employee 10012"
+make_pdf "${TMP_DIR}/review-10012.pdf" "Annual Performance Review 2026 - Employee 10012"
 make_pdf "${TMP_DIR}/payslip-110567.pdf" "Payslip Nov 2026 - Manager 110567"
 
 upload_doc "${TMP_DIR}/handbook.pdf" "POLICY" "Employee Handbook 2026"
 upload_doc "${TMP_DIR}/security-policy.pdf" "POLICY" "Information Security Policy"
-upload_doc "${TMP_DIR}/payslip-10001.pdf" "PAYSLIP" "November 2026 Payslip" "10001"
-upload_doc "${TMP_DIR}/review-10001.pdf" "REVIEW" "2026 Annual Performance Review" "10001"
+upload_doc "${TMP_DIR}/payslip-10012.pdf" "PAYSLIP" "November 2026 Payslip" "10012"
+upload_doc "${TMP_DIR}/review-10012.pdf" "REVIEW" "2026 Annual Performance Review" "10012"
 upload_doc "${TMP_DIR}/payslip-110567.pdf" "PAYSLIP" "November 2026 Payslip" "110567"
 
 echo "Demo documents seeded successfully."
