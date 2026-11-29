@@ -1,0 +1,305 @@
+openapi: 3.1.0
+info:
+  title: SecureHR Document API
+  version: 1.0.0
+  summary: Role-restricted document repository for company policies, payslips, and performance reviews.
+  description: |
+    Owner: Jack. Implemented by the `docs-api` service (`/docs-api`).
+
+    **Authentication.** Every operation except `/api/documents/health` requires a Keycloak access token
+    (issuer `https://auth.securehr.local/realms/securehr`) whose `aud` contains `securehr-docs`.
+    Roles are read from `realm_access.roles`; the caller's employee number comes only from
+    the `emp_no` claim, never from request parameters.
+
+    **Authorization.** Deny by default. `POLICY` documents are visible to `EMPLOYEE`, `MANAGER`,
+    and `HR_ADMIN`. `PAYSLIP` and `REVIEW` documents are visible only to their `ownerEmpNo` or
+    `HR_ADMIN`. Only `HR_ADMIN` may upload or delete documents. `AUDITOR` receives `403` on every
+    operation.
+
+    **Auditing.** Uploads (`DOC_UPLOAD`), downloads (`DOC_DOWNLOAD`), deletions (`DOC_DELETE`),
+    and authorization denials (`ACCESS_DENIED`) emit structured JSON audit events to stdout.
+servers:
+  - url: https://securehr.local
+    description: Demo stack (securehr-prod)
+  - url: https://staging.securehr.local:8443
+    description: Staging stack (securehr-staging)
+security:
+  - bearerAuth: []
+tags:
+  - name: documents
+    description: List, upload, download, and delete HR documents.
+  - name: health
+    description: Internal liveness for Compose and Jenkins health checks.
+
+paths:
+  /api/documents:
+    get:
+      tags: [documents]
+      operationId: listDocuments
+      summary: List documents visible to the caller
+      parameters:
+        - name: category
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/DocumentCategory"
+        - name: ownerEmpNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            default: 0
+            minimum: 0
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            default: 25
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Paged document metadata list.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentPage"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+    post:
+      tags: [documents]
+      operationId: uploadDocument
+      summary: Upload a new document (HR Admin only)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, category, title]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: PDF, PNG, or JPEG file up to 10 MB.
+                category:
+                  $ref: "#/components/schemas/DocumentCategory"
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                ownerEmpNo:
+                  type: integer
+                  format: int32
+                  minimum: 1
+                  description: Required for PAYSLIP and REVIEW; omitted for POLICY.
+      responses:
+        "201":
+          description: Document uploaded and stored.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentMetadata"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/documents/{id}/content:
+    get:
+      tags: [documents]
+      operationId: downloadDocument
+      summary: Download a document's binary content
+      parameters:
+        - $ref: "#/components/parameters/DocumentId"
+      responses:
+        "200":
+          description: Document file stream.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/documents/{id}:
+    delete:
+      tags: [documents]
+      operationId: deleteDocument
+      summary: Delete a document and its stored file (HR Admin only)
+      parameters:
+        - $ref: "#/components/parameters/DocumentId"
+      responses:
+        "204":
+          description: Document deleted.
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/documents/health:
+    get:
+      tags: [health]
+      operationId: health
+      summary: Internal liveness check (blocked at edge)
+      security: []
+      responses:
+        "200":
+          description: Service is up.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: UP
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    DocumentId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    DocumentCategory:
+      type: string
+      enum: [POLICY, PAYSLIP, REVIEW]
+
+    DocumentMetadata:
+      type: object
+      required:
+        - id
+        - category
+        - title
+        - originalFileName
+        - size
+        - uploadedBy
+        - uploadedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        category:
+          $ref: "#/components/schemas/DocumentCategory"
+        title:
+          type: string
+        ownerEmpNo:
+          type: integer
+          format: int32
+          nullable: true
+        originalFileName:
+          type: string
+        size:
+          type: integer
+          format: int64
+        uploadedBy:
+          type: string
+        uploadedAt:
+          type: string
+          format: date-time
+
+    DocumentPage:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentMetadata"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+
+    ApiError:
+      type: object
+      required: [status, error, message, requestId]
+      properties:
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+        requestId:
+          type: string
+
+  responses:
+    BadRequest:
+      description: Invalid request parameters or unsupported file type.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiError" }
+    Unauthorized:
+      description: Missing or invalid access token.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiError" }
+    Forbidden:
+      description: Caller is not allowed to access or modify this document.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiError" }
+    NotFound:
+      description: Document does not exist.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiError" }
+    PayloadTooLarge:
+      description: File exceeds 10 MB limit.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiError" }
+    TooManyRequests:
+      description: Rate limit exceeded at the edge.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiError" }

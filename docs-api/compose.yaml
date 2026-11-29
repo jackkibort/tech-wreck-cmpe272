@@ -1,0 +1,77 @@
+services:
+  docs-db:
+    image: postgres:17.5-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DOCS_DB_NAME:-securehr_docs}
+      POSTGRES_USER: securehr_docs
+      POSTGRES_PASSWORD: ${DOCS_DB_ADMIN_PASSWORD}
+    command:
+      - /bin/sh
+      - -c
+      - |
+        mkdir -p /var/lib/postgresql/certs &&
+        openssl req -new -x509 -days 3650 -nodes -text \
+          -out /var/lib/postgresql/certs/server.crt \
+          -keyout /var/lib/postgresql/certs/server.key \
+          -subj "/CN=docs-db" &&
+        chmod 600 /var/lib/postgresql/certs/server.key &&
+        chown -R postgres:postgres /var/lib/postgresql/certs &&
+        exec docker-entrypoint.sh postgres \
+          -c ssl=on \
+          -c ssl_cert_file=/var/lib/postgresql/certs/server.crt \
+          -c ssl_key_file=/var/lib/postgresql/certs/server.key
+    volumes:
+      - docs-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U securehr_docs -d ${DOCS_DB_NAME:-securehr_docs}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - data
+      - shared
+
+  docs-api:
+    image: securehr/docs-api:${IMAGE_TAG:-dev}
+    build:
+      context: .
+    restart: unless-stopped
+    environment:
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI}
+      DOCS_AUDIENCE: ${DOCS_AUDIENCE:-securehr-docs}
+      VAULT_ADDR: ${VAULT_ADDR}
+      DOCS_VAULT_ROLE_ID: ${DOCS_VAULT_ROLE_ID}
+      DOCS_VAULT_SECRET_ID: ${DOCS_VAULT_SECRET_ID}
+      DOCS_DB_HOST: ${DOCS_DB_HOST:-docs-db}
+      DOCS_DB_PORT: ${DOCS_DB_PORT:-5432}
+      DOCS_DB_NAME: ${DOCS_DB_NAME:-securehr_docs}
+      DOCS_STORAGE_PATH: /var/lib/securehr/docs
+    depends_on:
+      docs-db:
+        condition: service_healthy
+        required: false
+    volumes:
+      - docs-files:/var/lib/securehr/docs
+    networks:
+      - edge
+      - app
+      - data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  docs-db-data:
+  docs-files:
+
+networks:
+  edge:
+  app:
+  data:
+  shared:
+    name: securehr-shared
