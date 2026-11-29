@@ -1,0 +1,14 @@
+$ ~/.cache/securehr-test/reset-check.sh
+wrong password 1: Invalid username or password.
+wrong password 2: Invalid username or password.
+wrong password 3: Invalid username or password.
+wrong password 4: Invalid username or password.
+wrong password 5: Invalid username or password.
+correct password while locked: Invalid username or password. (locked)
+$ deploy/compose/reset-demo.sh
+1/2 Clearing Keycloak brute-force lockouts in realm securehr...
+2/2 Restarting the edge to reset rate limits...
+Done. Now restore the demo documents (see /docs-api/README.md).
+correct password after reset: signed in, roles EMPLOYEE, GET /api/me 200
+
+[exit code 0] 2026-11-29 13:09 PST

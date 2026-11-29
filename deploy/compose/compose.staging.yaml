@@ -22,10 +22,12 @@ services:
       # where the production edge publishes 443 and forwards to keycloak.
       - "auth.${SECUREHR_DOMAIN:-securehr.local}:host-gateway"
 
-  # docs-api gets the same two settings once /docs-api is on main (owner: Jack), plus its staging
-  # database (DOCS_DB_NAME=securehr_docs_staging, Section 0.8):
-  #   docs-api:
-  #     networks: [shared]
-  #     extra_hosts: ["auth.${SECUREHR_DOMAIN:-securehr.local}:host-gateway"]
-  #     environment:
-  #       DOCS_DB_NAME: securehr_docs_staging
+  docs-api:
+    networks:
+      # Reaches production's vault and docs-db by name on the shared network.
+      - shared
+    extra_hosts:
+      - "auth.${SECUREHR_DOMAIN:-securehr.local}:host-gateway"
+    environment:
+      # Staging's own database on production's docs-db (Section 0.8).
+      DOCS_DB_NAME: securehr_docs_staging

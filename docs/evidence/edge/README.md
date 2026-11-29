@@ -1,7 +1,8 @@
 # Evidence: /edge (NGINX + ModSecurity edge, Arthi)
 
 Section 13.5 evidence for the edge: a blocked firewall request and the security headers, plus
-the other edge acceptance checks (Section 15.3). Captured Nov 28, 2026.
+the other edge acceptance checks (Section 15.3). Captured Nov 28, 2026; the three TC-SEC-01
+captures were redone on the full stack on Nov 29, 2026.
 
 ## Setup used
 
@@ -10,9 +11,11 @@ the other edge acceptance checks (Section 15.3). Captured Nov 28, 2026.
 - Certificates from `edge/scripts/make-certs.sh`. curl was pointed at that mkcert CA and at
   127.0.0.1 for the SecureHR names (the same effect as `mkcert -install` plus the hosts-file line in
   `edge/CERTIFICATES.md`).
-- The identity stack (Keycloak, Vault) was not merged yet, so `api` and `docs-api` were stand-in
-  containers that answer 401 without a token, as the real APIs do. Every check below concerns the
-  edge itself; a 401 proves the request passed the firewall and reached the upstream.
+- Nov 28: the identity stack (Keycloak, Vault) was not merged yet, so `api` and `docs-api` were
+  stand-in containers that answer 401 without a token, as the real APIs do. Every check below
+  concerns the edge itself; a 401 proves the request passed the firewall and reached the upstream.
+- Nov 29: the TC-SEC-01 rows were captured again against the full stack (real Employee API,
+  Document API and Keycloak), set up as in [`../integration/`](../integration/README.md).
 
 ## Results
 
@@ -32,5 +35,5 @@ with the exit code and time; the `.txt` file with the same name holds the output
 **Regenerate** with the stack running (root README): `edge/scripts/waf-test.sh`,
 `curl -sI https://securehr.local/`, and the commands shown in each image.
 
-**Still to capture once Keycloak is merged:** the same run against the full stack, and normal
-sign-in and portal use through the firewall with no blocks (Phase 3 false-positive check).
+Sign-in for every role, Grafana SSO and the Phase 3 false-positive check through the firewall
+are in [`../integration/`](../integration/README.md).

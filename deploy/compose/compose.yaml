@@ -16,6 +16,11 @@ include:
   # Arthi: edge (NGINX + ModSecurity) and portal static files
   - ../../edge/compose.yaml
   - ../../frontend/compose.yaml
+  # Jack: Vault, LLDAP directory, Keycloak (+ its database) and the Document API (+ docs-db)
+  - ../../secrets/compose.yaml
+  - ../../directory/compose.yaml
+  - ../../identity/compose.yaml
+  - ../../docs-api/compose.yaml
   # Samhitha: Jenkins and the webhook relay; Alloy, Loki and Grafana
   - ../../ci/compose.yaml
   - ../../observability/compose.yaml

@@ -1,15 +1,15 @@
 $ curl -si 'https://securehr.local/api/employees?q=%27%20OR%20%271%27%3D%271'
 HTTP/2 403 
-date: Sun, 29 Nov 2026 06:57:16 GMT
+date: Sun, 29 Nov 2026 21:10:17 GMT
 content-type: application/json
 content-length: 150
 strict-transport-security: max-age=31536000; includeSubDomains
 x-content-type-options: nosniff
 referrer-policy: strict-origin-when-cross-origin
 permissions-policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
-x-request-id: f274429ce55f5abb000b955470e414fa
+x-request-id: d67c7633328e83e91c560e7888650fd8
 x-frame-options: DENY
 content-security-policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://auth.securehr.local; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://auth.securehr.local
 
-{"status":403,"error":"Forbidden","message":"The request was blocked by the web application firewall.","requestId":"f274429ce55f5abb000b955470e414fa"}
-[exit code 0] 2026-11-28 22:57 PST
+{"status":403,"error":"Forbidden","message":"The request was blocked by the web application firewall.","requestId":"d67c7633328e83e91c560e7888650fd8"}
+[exit code 0] 2026-11-29 13:10 PST

@@ -1,7 +1,7 @@
 /**
  * Document API calls (Section 10.3).
- * Field names follow Section 10.1; check them against api-spec/documents-api.yaml once it is
- * published.
+ * Paths, field names and paging match api-spec/documents-api.yaml. Uploads stay PDF-only as in
+ * Section 10.1, even though the API also accepts PNG and JPEG.
  */
 import type { ApiClient } from '../shared/api/client';
 import type { Page } from '../shared/api/types';

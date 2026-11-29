@@ -79,8 +79,15 @@ Node.js 22 (only for frontend development).
 
 2. **Certificates and hosts file:** follow [edge/CERTIFICATES.md](edge/CERTIFICATES.md)
    (`mkcert -install`, `edge/scripts/make-certs.sh`, one hosts-file line).
-3. **Directory, identity and secrets:** start LLDAP, Keycloak and Vault, unseal Vault and seed
-   the demo users and secrets as described in `/directory`, `/identity` and `/secrets` (Jack).
+3. **Secrets, directory and identity (Jack), in this order.** The exact commands are in each
+   folder's README:
+   1. Vault: start it and run `secrets/scripts/init-and-seed.sh`. Copy the four
+      `*_VAULT_ROLE_ID` / `*_VAULT_SECRET_ID` lines it prints into `.env`, and set
+      `VAULT_ADDR=http://vault:8200` ([secrets/README.md](secrets/README.md)).
+   2. LLDAP: start it and run `directory/scripts/seed-directory.sh`, which creates the demo users
+      ([directory/README.md](directory/README.md)).
+   3. Keycloak: start it and run `identity/scripts/configure-identity.sh`
+      ([identity/README.md](identity/README.md)).
 4. **Database:** import and verify the dataset, create the database users and apply the
    indexes: [database/README.md](database/README.md) (Sabari).
 5. **CI credentials:** the stack includes Jenkins, which reads its GitHub and end-to-end
@@ -92,13 +99,16 @@ Node.js 22 (only for frontend development).
    docker compose -p securehr-prod --env-file .env -f deploy/compose/compose.yaml up -d --build
    ```
 
-7. **Open** <https://securehr.local> and sign in with a demo account.
+7. **Seed the demo documents:** `docs-api/scripts/seed-documents.sh`
+   ([docs-api/README.md](docs-api/README.md)).
+8. **Open** <https://securehr.local> and sign in with a demo account.
 
 See [deploy/compose/README.md](deploy/compose/README.md) for the Compose layout.
 
 ## Demo accounts
 
-Passwords are generated at seed time and stored in Vault; they are never committed.
+Passwords are generated at seed time and stored in Vault at
+`secret/securehr/identity/demo-users`; they are never committed.
 
 | Username | Role(s) | Used for |
 |---|---|---|
@@ -121,7 +131,7 @@ Linked employee numbers are listed in [database/README.md](database/README.md).
 | Frontend (Vitest) | `cd frontend && npm ci && npm test` | Arthi |
 | Frontend lint and format | `cd frontend && npm run lint && npm run format:check` | Arthi |
 | Firewall payloads (TC-SEC-01, stack running) | `edge/scripts/waf-test.sh` | Arthi |
-| Document API | see `/docs-api` | Jack |
+| Document API (unit, Testcontainers integration) | `cd docs-api && ./mvnw verify` | Jack |
 | End-to-end (Playwright), load (k6) | see `/e2e`, `/perf` | Samhitha |
 
 Every suite also runs in Jenkins on each pull request (see `/ci`).

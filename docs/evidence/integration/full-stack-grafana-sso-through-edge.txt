@@ -1,0 +1,19 @@
+$ ~/.cache/securehr-test/grafana-check.sh
+{
+  "redirects": [
+    200,
+    "otp",
+    "grafana/login/generic_oauth",
+    302,
+    "grafana/"
+  ],
+  "GET /api/user": 200,
+  "login": "demo.auditor",
+  "dashboards": [
+    "Platform health",
+    "Security overview",
+    "Sensitive data access"
+  ]
+}
+
+[exit code 0] 2026-11-29 13:09 PST

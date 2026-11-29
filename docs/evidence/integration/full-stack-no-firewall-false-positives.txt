@@ -1,0 +1,29 @@
+$ ~/.cache/securehr-test/fp-check.sh
+Edge container created: 2026-11-29T21:04:29Z
+
+Requests by host and status:
+  69 auth.securehr.local 200
+  22 auth.securehr.local 302
+   5 grafana.securehr.local 200
+   6 grafana.securehr.local 302
+ 100 securehr.local 200
+   2 securehr.local 201
+   1 securehr.local 204
+   1 securehr.local 400
+   6 securehr.local 401
+  85 securehr.local 403
+  39 securehr.local 404
+
+Firewall blocks (WAF_BLOCK) by request:
+   2 GET securehr.local/
+   2 GET securehr.local/api/documents
+  19 GET securehr.local/api/employees
+   2 GET securehr.local/static/..%2f..%2f..%2fetc%2fpasswd
+
+Firewall blocks by source:
+   1 deliberate SQL injection request (TC-SEC-01 screenshot)
+  24 edge/scripts/waf-test.sh payload (X-Request-ID tc-sec-01-*)
+
+Blocks of real portal, sign-in, document or Grafana traffic: 0
+
+[exit code 0] 2026-11-29 13:10 PST
