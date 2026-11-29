@@ -4,6 +4,8 @@
 .env
 .env.*
 !.env.example
+# Personal env files such as e2e/e2e.env (test passwords, OTP seeds)
+*.env
 
 # Build output
 **/target/
