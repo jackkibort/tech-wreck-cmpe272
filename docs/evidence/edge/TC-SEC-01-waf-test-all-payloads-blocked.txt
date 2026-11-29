@@ -1,0 +1,20 @@
+$ edge/scripts/waf-test.sh
+PASS  SQLI-01  blocked (403)
+PASS  SQLI-02  blocked (403)
+PASS  SQLI-03  blocked (403)
+PASS  SQLI-04  blocked (403)
+PASS  XSS-01   blocked (403)
+PASS  XSS-02   blocked (403)
+PASS  XSS-03   blocked (403)
+PASS  TRAV-01  blocked (403)
+PASS  TRAV-02  blocked (403)
+PASS  TRAV-03  blocked (403)
+PASS  CMD-01   blocked (403)
+PASS  CMD-02   blocked (403)
+PASS  NORMAL-1 not blocked (401)
+PASS  NORMAL-2 not blocked (401)
+PASS  NORMAL-3 not blocked (200)
+PASS  NORMAL-4 not blocked (401)
+0 failure(s)
+
+[exit code 0] 2026-11-28 22:57 PST

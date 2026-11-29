@@ -1,0 +1,8 @@
+$ curl -s --tls-max 1.1 https://securehr.local/ -o /dev/null; echo "TLS 1.1 -> curl exit $? (35 = handshake refused)"; echo "http://securehr.local -> $(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://securehr.local/directory)"; echo "http://evil.example (forged Host) -> $(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://evil.example/)"; printf 'export burst: '; for i in $(seq 1 8); do printf '%s ' $(curl -s -o /dev/null -w '%{http_code}' https://securehr.local/api/export/employees); done; echo; echo "11 MB upload -> $(head -c 11000000 /dev/zero | curl -s -X POST --data-binary @- https://securehr.local/api/documents)"
+TLS 1.1 -> curl exit 35 (35 = handshake refused)
+http://securehr.local -> 301 https://securehr.local:443/directory
+http://evil.example (forged Host) -> 421 
+export burst: 401 401 401 401 401 401 429 429 
+11 MB upload -> {"status":413,"error":"Payload Too Large","message":"Uploads are limited to 10 MB.","requestId":"3cf1039e61905b02c8906bdb80c52d32"}
+
+[exit code 0] 2026-11-28 22:57 PST

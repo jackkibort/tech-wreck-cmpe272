@@ -1,0 +1,69 @@
+$ cd frontend && npx vitest run --reporter=verbose
+
+ RUN  v5.1.2 ~/Desktop/securehr/frontend
+
+ ✓ src/shared/api/client.test.ts > ApiClient > sends the bearer token and a request ID, and omits cookies 6ms
+ ✓ src/shared/api/client.test.ts > ApiClient > sends no Authorization header when there is no token 0ms
+ ✓ src/shared/api/client.test.ts > ApiClient > turns an error response into an ApiError with the API message and request ID 3ms
+ ✓ src/shared/api/client.test.ts > ApiClient > calls onUnauthorized on 401 so the session can sign in again 1ms
+ ✓ src/shared/api/client.test.ts > ApiClient > uses a default message and the X-Request-ID header when the body is not JSON 0ms
+ ✓ src/shared/api/client.test.ts > ApiClient > reports a network failure as status 0 0ms
+ ✓ src/shared/api/client.test.ts > ApiClient > downloads files with the name from Content-Disposition 2ms
+ ✓ src/shared/api/client.test.ts > toQueryString > leaves out undefined, null and empty values 0ms
+ ✓ src/shared/api/client.test.ts > fileNameFrom > falls back when the header is missing 0ms
+ ✓ src/auth/SessionGate.test.tsx > SessionGate > redirects to Keycloak when the user is not signed in (UC-01) 39ms
+ ✓ src/auth/SessionGate.test.tsx > SessionGate > provides the session from GET /api/me 10ms
+ ✓ src/auth/SessionGate.test.tsx > SessionGate > shows the no-access page when /api/me answers 403 (Auditor, unlinked GitHub account) 25ms
+ ✓ src/auth/SessionGate.test.tsx > SessionGate > shows sign-in errors with a retry 2ms
+ ✓ src/shared/components/Layout.test.tsx > TC-UI-01 navigation hides the export control from roles without access > employee: directory, profile, org chart and documents, but no export 95ms
+ ✓ src/documents/UploadForm.test.tsx > validateUpload > accepts a PDF up to 10 MB and rejects anything else 3ms
+ ✓ src/AppRoutes.test.tsx > AppRoutes > sends a portal user from / to the directory 67ms
+ ✓ src/org/OrgChartPage.test.tsx > Org chart > shows the department manager above the employee 117ms
+ ✓ src/AppRoutes.test.tsx > AppRoutes > shows a not-found message for unknown paths 40ms
+ ✓ src/documents/DocumentsPage.test.tsx > TC-UI-01 documents page hides HR controls > employee sees download only: no upload form and no delete button 96ms
+ ✓ src/shared/components/Layout.test.tsx > TC-UI-01 navigation hides the export control from roles without access > manager: no export either 4ms
+ ✓ src/shared/components/Layout.test.tsx > TC-UI-01 navigation hides the export control from roles without access > HR Admin: sees export 9ms
+ ✓ src/shared/components/Layout.test.tsx > TC-UI-01 navigation hides the export control from roles without access > shows the username and signs out 29ms
+ ✓ src/employees/DirectoryPage.test.tsx > Directory search (UC-02) > searches with the chosen filters and links each result to its profile 192ms
+ ✓ src/employees/DirectoryPage.test.tsx > Directory search (UC-02) > pages through results 32ms
+ ✓ src/employees/DirectoryPage.test.tsx > Directory search (UC-02) > says so when nothing matches 8ms
+ ✓ src/documents/DocumentsPage.test.tsx > TC-UI-01 documents page hides HR controls > HR Admin sees the upload form and delete buttons 15ms
+ ✓ src/documents/DocumentsPage.test.tsx > Documents (UC-07, UC-08) > filters by category 44ms
+ ✓ src/documents/DocumentsPage.test.tsx > Documents (UC-07, UC-08) > TC-UI-02: a denied download shows the 403 message 21ms
+ ✓ src/documents/DocumentsPage.test.tsx > Documents (UC-07, UC-08) > HR Admin deletes after confirming, then the list reloads 25ms
+ ✓ src/documents/DocumentsPage.test.tsx > Documents (UC-07, UC-08) > does not delete when the confirmation is cancelled 31ms
+ ✓ src/export/ExportPage.test.tsx > TC-UI-01 export page > shows no export form to an employee 146ms
+ ✓ src/documents/UploadForm.test.tsx > UploadForm (UC-07) > uploads a payslip with its owner and calls onUploaded 291ms
+ ✓ src/documents/UploadForm.test.tsx > UploadForm (UC-07) > asks for the employee number on a payslip before sending anything 96ms
+ ✓ src/export/ExportPage.test.tsx > HR Admin CSV export (UC-05) > downloads the CSV for the chosen filters and reports truncation 108ms
+ ✓ src/export/ExportPage.test.tsx > HR Admin CSV export (UC-05) > TC-UI-02: shows the 429 retry message when the export is rate-limited 17ms
+ ✓ src/documents/UploadForm.test.tsx > UploadForm (UC-07) > shows the edge 413 message when the server refuses the size 39ms
+ ✓ src/auth/oidcConfig.test.ts > OIDC settings (Section 0.5, 4.3) > uses the authorization code flow for the securehr-portal client 1ms
+ ✓ src/auth/oidcConfig.test.ts > OIDC settings (Section 0.5, 4.3) > keeps tokens in memory, never in localStorage or sessionStorage 0ms
+ ✓ src/auth/oidcConfig.test.ts > OIDC settings (Section 0.5, 4.3) > renews with refresh tokens and opens no session-monitor iframe 0ms
+ ✓ src/auth/oidcConfig.test.ts > loadPortalConfig > reads /portal.json without caching 2ms
+ ✓ src/auth/oidcConfig.test.ts > loadPortalConfig > fails clearly when the file is missing 1ms
+ ✓ src/shared/errors.test.ts > TC-UI-02 explainError > 401: tells the user they are being signed in again, no retry button 1ms
+ ✓ src/shared/errors.test.ts > TC-UI-02 explainError > 403: shows the API message without a retry 0ms
+ ✓ src/shared/errors.test.ts > TC-UI-02 explainError > 429: asks the user to wait and offers a retry 0ms
+ ✓ src/shared/errors.test.ts > TC-UI-02 explainError > offers a retry for server and network errors but not for other client errors 0ms
+ ✓ src/employees/EmployeePage.test.tsx > TC-UI-01 employee page hides salary from roles without access > employee viewing their own record sees birth date, salary and the salary history 470ms
+ ✓ src/employees/EmployeePage.test.tsx > TC-UI-01 employee page hides salary from roles without access > manager viewing a team member sees no salary section and never requests salaries 8ms
+ ✓ src/employees/EmployeePage.test.tsx > TC-UI-01 employee page hides salary from roles without access > HR Admin viewing another employee sees the salary history 9ms
+ ✓ src/employees/EmployeePage.test.tsx > TC-UI-02 employee page handles 401, 403 and 429 > 403: shows the access-denied message from the API 5ms
+ ✓ src/employees/EmployeePage.test.tsx > TC-UI-02 employee page handles 401, 403 and 429 > 401: starts a new sign-in and says so 6ms
+ ✓ src/employees/EmployeePage.test.tsx > TC-UI-02 employee page handles 401, 403 and 429 > 429: asks the user to wait, and "Try again" repeats the request 19ms
+ ✓ src/employees/EmployeePage.test.tsx > TC-UI-02 employee page handles 401, 403 and 429 > rejects an invalid employee number without calling the API 1ms
+ ✓ src/auth/roles.test.ts > role helpers (display only; the API enforces access) > shows salary to the employee themself and to HR Admins only (Section 8.2) 1ms
+ ✓ src/auth/roles.test.ts > role helpers (display only; the API enforces access) > treats only EMPLOYEE, MANAGER and HR_ADMIN as portal roles 0ms
+ ✓ src/employees/filters.test.ts > search filters in the URL > round-trips filters and drops empty values 1ms
+ ✓ src/employees/filters.test.ts > search filters in the URL > treats a bad page number as the first page 0ms
+ ✓ src/employees/filters.test.ts > parseEmpNo > accepts positive integers only 0ms
+
+ Test Files  14 passed (14)
+      Tests  57 passed (57)
+   Start at  22:56:39
+   Duration  1.46s (environment 59%, tests 19%, setup 11%, import 7%, transform 3%, worker 1%)
+
+
+[exit code 0] 2026-11-28 22:56 PST

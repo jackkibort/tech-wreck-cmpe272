@@ -1,0 +1,29 @@
+$ for i in securehr/edge securehr/ui; do docker run --rm -v ~/.cache/securehr-scan:/root/.cache -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.76.2 image --quiet --scanners vuln --severity HIGH,CRITICAL --exit-code 1 $i:main; echo "$i: trivy exit $?"; done
+
+Report Summary
+
+┌────────────────────────────────────┬────────┬─────────────────┐
+│               Target               │  Type  │ Vulnerabilities │
+├────────────────────────────────────┼────────┼─────────────────┤
+│ securehr/edge:main (alpine 3.24.4) │ alpine │        0        │
+└────────────────────────────────────┴────────┴─────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+securehr/edge: trivy exit 0
+
+Report Summary
+
+┌──────────────────────────────────┬────────┬─────────────────┐
+│              Target              │  Type  │ Vulnerabilities │
+├──────────────────────────────────┼────────┼─────────────────┤
+│ securehr/ui:main (alpine 3.24.2) │ alpine │        0        │
+└──────────────────────────────────┴────────┴─────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+securehr/ui: trivy exit 0
+
+[exit code 0] 2026-11-28 22:57 PST

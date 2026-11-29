@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="57" failures="0" errors="0" time="2.360287582">
+    <testsuite name="src/AppRoutes.test.tsx" timestamp="2026-11-29T06:56:57.665Z" hostname="Arthis-MacBook-Pro.local" tests="2" failures="0" errors="0" skipped="0" time="0.094427708">
+        <testcase classname="src/AppRoutes.test.tsx" name="AppRoutes &gt; sends a portal user from / to the directory" time="0.088322958">
+        </testcase>
+        <testcase classname="src/AppRoutes.test.tsx" name="AppRoutes &gt; shows a not-found message for unknown paths" time="0.003452625">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/auth/SessionGate.test.tsx" timestamp="2026-11-29T06:56:57.666Z" hostname="Arthis-MacBook-Pro.local" tests="4" failures="0" errors="0" skipped="0" time="0.080524583">
+        <testcase classname="src/auth/SessionGate.test.tsx" name="SessionGate &gt; redirects to Keycloak when the user is not signed in (UC-01)" time="0.039965">
+        </testcase>
+        <testcase classname="src/auth/SessionGate.test.tsx" name="SessionGate &gt; provides the session from GET /api/me" time="0.010108833">
+        </testcase>
+        <testcase classname="src/auth/SessionGate.test.tsx" name="SessionGate &gt; shows the no-access page when /api/me answers 403 (Auditor, unlinked GitHub account)" time="0.02414175">
+        </testcase>
+        <testcase classname="src/auth/SessionGate.test.tsx" name="SessionGate &gt; shows sign-in errors with a retry" time="0.00258725">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/auth/oidcConfig.test.ts" timestamp="2026-11-29T06:56:57.666Z" hostname="Arthis-MacBook-Pro.local" tests="5" failures="0" errors="0" skipped="0" time="0.009907875">
+        <testcase classname="src/auth/oidcConfig.test.ts" name="OIDC settings (Section 0.5, 4.3) &gt; uses the authorization code flow for the securehr-portal client" time="0.00298025">
+        </testcase>
+        <testcase classname="src/auth/oidcConfig.test.ts" name="OIDC settings (Section 0.5, 4.3) &gt; keeps tokens in memory, never in localStorage or sessionStorage" time="0.000667">
+        </testcase>
+        <testcase classname="src/auth/oidcConfig.test.ts" name="OIDC settings (Section 0.5, 4.3) &gt; renews with refresh tokens and opens no session-monitor iframe" time="0.0000965">
+        </testcase>
+        <testcase classname="src/auth/oidcConfig.test.ts" name="loadPortalConfig &gt; reads /portal.json without caching" time="0.003246375">
+        </testcase>
+        <testcase classname="src/auth/oidcConfig.test.ts" name="loadPortalConfig &gt; fails clearly when the file is missing" time="0.000673917">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/auth/roles.test.ts" timestamp="2026-11-29T06:56:57.666Z" hostname="Arthis-MacBook-Pro.local" tests="2" failures="0" errors="0" skipped="0" time="0.002406333">
+        <testcase classname="src/auth/roles.test.ts" name="role helpers (display only; the API enforces access) &gt; shows salary to the employee themself and to HR Admins only (Section 8.2)" time="0.000831958">
+        </testcase>
+        <testcase classname="src/auth/roles.test.ts" name="role helpers (display only; the API enforces access) &gt; treats only EMPLOYEE, MANAGER and HR_ADMIN as portal roles" time="0.000140916">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/documents/DocumentsPage.test.tsx" timestamp="2026-11-29T06:56:57.667Z" hostname="Arthis-MacBook-Pro.local" tests="6" failures="0" errors="0" skipped="0" time="0.310289625">
+        <testcase classname="src/documents/DocumentsPage.test.tsx" name="TC-UI-01 documents page hides HR controls &gt; employee sees download only: no upload form and no delete button" time="0.09936775">
+        </testcase>
+        <testcase classname="src/documents/DocumentsPage.test.tsx" name="TC-UI-01 documents page hides HR controls &gt; HR Admin sees the upload form and delete buttons" time="0.050326792">
+        </testcase>
+        <testcase classname="src/documents/DocumentsPage.test.tsx" name="Documents (UC-07, UC-08) &gt; filters by category" time="0.063307333">
+        </testcase>
+        <testcase classname="src/documents/DocumentsPage.test.tsx" name="Documents (UC-07, UC-08) &gt; TC-UI-02: a denied download shows the 403 message" time="0.034107041">
+        </testcase>
+        <testcase classname="src/documents/DocumentsPage.test.tsx" name="Documents (UC-07, UC-08) &gt; HR Admin deletes after confirming, then the list reloads" time="0.037096417">
+        </testcase>
+        <testcase classname="src/documents/DocumentsPage.test.tsx" name="Documents (UC-07, UC-08) &gt; does not delete when the confirmation is cancelled" time="0.022936209">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/documents/UploadForm.test.tsx" timestamp="2026-11-29T06:56:57.667Z" hostname="Arthis-MacBook-Pro.local" tests="4" failures="0" errors="0" skipped="0" time="0.468859958">
+        <testcase classname="src/documents/UploadForm.test.tsx" name="validateUpload &gt; accepts a PDF up to 10 MB and rejects anything else" time="0.002989625">
+        </testcase>
+        <testcase classname="src/documents/UploadForm.test.tsx" name="UploadForm (UC-07) &gt; uploads a payslip with its owner and calls onUploaded" time="0.302508416">
+        </testcase>
+        <testcase classname="src/documents/UploadForm.test.tsx" name="UploadForm (UC-07) &gt; asks for the employee number on a payslip before sending anything" time="0.111792167">
+        </testcase>
+        <testcase classname="src/documents/UploadForm.test.tsx" name="UploadForm (UC-07) &gt; shows the edge 413 message when the server refuses the size" time="0.048960208">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/employees/DirectoryPage.test.tsx" timestamp="2026-11-29T06:56:57.667Z" hostname="Arthis-MacBook-Pro.local" tests="3" failures="0" errors="0" skipped="0" time="0.325137875">
+        <testcase classname="src/employees/DirectoryPage.test.tsx" name="Directory search (UC-02) &gt; searches with the chosen filters and links each result to its profile" time="0.249752875">
+        </testcase>
+        <testcase classname="src/employees/DirectoryPage.test.tsx" name="Directory search (UC-02) &gt; pages through results" time="0.057759666">
+        </testcase>
+        <testcase classname="src/employees/DirectoryPage.test.tsx" name="Directory search (UC-02) &gt; says so when nothing matches" time="0.014694875">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/employees/EmployeePage.test.tsx" timestamp="2026-11-29T06:56:57.667Z" hostname="Arthis-MacBook-Pro.local" tests="7" failures="0" errors="0" skipped="0" time="0.499435042">
+        <testcase classname="src/employees/EmployeePage.test.tsx" name="TC-UI-01 employee page hides salary from roles without access &gt; employee viewing their own record sees birth date, salary and the salary history" time="0.43011925">
+        </testcase>
+        <testcase classname="src/employees/EmployeePage.test.tsx" name="TC-UI-01 employee page hides salary from roles without access &gt; manager viewing a team member sees no salary section and never requests salaries" time="0.011882334">
+        </testcase>
+        <testcase classname="src/employees/EmployeePage.test.tsx" name="TC-UI-01 employee page hides salary from roles without access &gt; HR Admin viewing another employee sees the salary history" time="0.009946875">
+        </testcase>
+        <testcase classname="src/employees/EmployeePage.test.tsx" name="TC-UI-02 employee page handles 401, 403 and 429 &gt; 403: shows the access-denied message from the API" time="0.005273667">
+        </testcase>
+        <testcase classname="src/employees/EmployeePage.test.tsx" name="TC-UI-02 employee page handles 401, 403 and 429 &gt; 401: starts a new sign-in and says so" time="0.005034209">
+        </testcase>
+        <testcase classname="src/employees/EmployeePage.test.tsx" name="TC-UI-02 employee page handles 401, 403 and 429 &gt; 429: asks the user to wait, and &quot;Try again&quot; repeats the request" time="0.031046708">
+        </testcase>
+        <testcase classname="src/employees/EmployeePage.test.tsx" name="TC-UI-02 employee page handles 401, 403 and 429 &gt; rejects an invalid employee number without calling the API" time="0.002139333">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/employees/filters.test.ts" timestamp="2026-11-29T06:56:57.668Z" hostname="Arthis-MacBook-Pro.local" tests="3" failures="0" errors="0" skipped="0" time="0.003132208">
+        <testcase classname="src/employees/filters.test.ts" name="search filters in the URL &gt; round-trips filters and drops empty values" time="0.001269917">
+        </testcase>
+        <testcase classname="src/employees/filters.test.ts" name="search filters in the URL &gt; treats a bad page number as the first page" time="0.00012425">
+        </testcase>
+        <testcase classname="src/employees/filters.test.ts" name="parseEmpNo &gt; accepts positive integers only" time="0.000165417">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/export/ExportPage.test.tsx" timestamp="2026-11-29T06:56:57.668Z" hostname="Arthis-MacBook-Pro.local" tests="3" failures="0" errors="0" skipped="0" time="0.2747995">
+        <testcase classname="src/export/ExportPage.test.tsx" name="TC-UI-01 export page &gt; shows no export form to an employee" time="0.082530209">
+        </testcase>
+        <testcase classname="src/export/ExportPage.test.tsx" name="HR Admin CSV export (UC-05) &gt; downloads the CSV for the chosen filters and reports truncation" time="0.143459625">
+        </testcase>
+        <testcase classname="src/export/ExportPage.test.tsx" name="HR Admin CSV export (UC-05) &gt; TC-UI-02: shows the 429 retry message when the export is rate-limited" time="0.046164333">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/org/OrgChartPage.test.tsx" timestamp="2026-11-29T06:56:57.668Z" hostname="Arthis-MacBook-Pro.local" tests="1" failures="0" errors="0" skipped="0" time="0.115725042">
+        <testcase classname="src/org/OrgChartPage.test.tsx" name="Org chart &gt; shows the department manager above the employee" time="0.110770833">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/shared/api/client.test.ts" timestamp="2026-11-29T06:56:57.668Z" hostname="Arthis-MacBook-Pro.local" tests="9" failures="0" errors="0" skipped="0" time="0.011497667">
+        <testcase classname="src/shared/api/client.test.ts" name="ApiClient &gt; sends the bearer token and a request ID, and omits cookies" time="0.004633625">
+        </testcase>
+        <testcase classname="src/shared/api/client.test.ts" name="ApiClient &gt; sends no Authorization header when there is no token" time="0.000359458">
+        </testcase>
+        <testcase classname="src/shared/api/client.test.ts" name="ApiClient &gt; turns an error response into an ApiError with the API message and request ID" time="0.000954791">
+        </testcase>
+        <testcase classname="src/shared/api/client.test.ts" name="ApiClient &gt; calls onUnauthorized on 401 so the session can sign in again" time="0.000613959">
+        </testcase>
+        <testcase classname="src/shared/api/client.test.ts" name="ApiClient &gt; uses a default message and the X-Request-ID header when the body is not JSON" time="0.000272958">
+        </testcase>
+        <testcase classname="src/shared/api/client.test.ts" name="ApiClient &gt; reports a network failure as status 0" time="0.000177167">
+        </testcase>
+        <testcase classname="src/shared/api/client.test.ts" name="ApiClient &gt; downloads files with the name from Content-Disposition" time="0.000955958">
+        </testcase>
+        <testcase classname="src/shared/api/client.test.ts" name="toQueryString &gt; leaves out undefined, null and empty values" time="0.000099333">
+        </testcase>
+        <testcase classname="src/shared/api/client.test.ts" name="fileNameFrom &gt; falls back when the header is missing" time="0.0001055">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/shared/components/Layout.test.tsx" timestamp="2026-11-29T06:56:57.669Z" hostname="Arthis-MacBook-Pro.local" tests="4" failures="0" errors="0" skipped="0" time="0.160910666">
+        <testcase classname="src/shared/components/Layout.test.tsx" name="TC-UI-01 navigation hides the export control from roles without access &gt; employee: directory, profile, org chart and documents, but no export" time="0.100873583">
+        </testcase>
+        <testcase classname="src/shared/components/Layout.test.tsx" name="TC-UI-01 navigation hides the export control from roles without access &gt; manager: no export either" time="0.00710425">
+        </testcase>
+        <testcase classname="src/shared/components/Layout.test.tsx" name="TC-UI-01 navigation hides the export control from roles without access &gt; HR Admin: sees export" time="0.012503125">
+        </testcase>
+        <testcase classname="src/shared/components/Layout.test.tsx" name="TC-UI-01 navigation hides the export control from roles without access &gt; shows the username and signs out" time="0.036566">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/shared/errors.test.ts" timestamp="2026-11-29T06:56:57.669Z" hostname="Arthis-MacBook-Pro.local" tests="4" failures="0" errors="0" skipped="0" time="0.0032335">
+        <testcase classname="src/shared/errors.test.ts" name="TC-UI-02 explainError &gt; 401: tells the user they are being signed in again, no retry button" time="0.001247">
+        </testcase>
+        <testcase classname="src/shared/errors.test.ts" name="TC-UI-02 explainError &gt; 403: shows the API message without a retry" time="0.000122792">
+        </testcase>
+        <testcase classname="src/shared/errors.test.ts" name="TC-UI-02 explainError &gt; 429: asks the user to wait and offers a retry" time="0.000188875">
+        </testcase>
+        <testcase classname="src/shared/errors.test.ts" name="TC-UI-02 explainError &gt; offers a retry for server and network errors but not for other client errors" time="0.000112292">
+        </testcase>
+    </testsuite>
+</testsuites>
