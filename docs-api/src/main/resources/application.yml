@@ -1,0 +1,71 @@
+spring:
+  application:
+    name: securehr-docs
+  config:
+    import: optional:vault://secret/securehr/docs/db?prefix=securehr.db.
+  cloud:
+    vault:
+      uri: ${VAULT_ADDR:}
+      authentication: APPROLE
+      app-role:
+        role-id: ${DOCS_VAULT_ROLE_ID:}
+        secret-id: ${DOCS_VAULT_SECRET_ID:}
+      kv:
+        enabled: true
+        backend: secret
+      fail-fast: true
+  datasource:
+    url: jdbc:postgresql://${DOCS_DB_HOST:docs-db}:${DOCS_DB_PORT:5432}/${DOCS_DB_NAME:securehr_docs}?sslmode=require
+    username: ${securehr.db.username}
+    password: ${securehr.db.password}
+    hikari:
+      maximum-pool-size: 10
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
+  mvc:
+    problemdetails:
+      enabled: false
+
+securehr:
+  security:
+    issuer-uri: ${KEYCLOAK_ISSUER_URI}
+    audience: ${DOCS_AUDIENCE:securehr-docs}
+  storage:
+    root-path: ${DOCS_STORAGE_PATH:/var/lib/securehr/docs}
+
+server:
+  port: 8080
+  error:
+    include-message: never
+    include-stacktrace: never
+    whitelabel:
+      enabled: false
+  forward-headers-strategy: native
+
+management:
+  endpoints:
+    web:
+      base-path: /api/documents
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+  info:
+    env:
+      enabled: false
+
+logging:
+  structured:
+    format:
+      console: edu.sjsu.securehr.docs.config.JsonLineLogFormatter
