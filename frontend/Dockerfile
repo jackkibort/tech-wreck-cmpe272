@@ -19,7 +19,10 @@ COPY --from=build /app/dist /usr/share/nginx/html
 # portal.json is written at start-up into a writable folder and linked into the web root, so the
 # web root itself stays read-only (Compose mounts /tmp as tmpfs).
 USER root
-RUN rm -f /usr/share/nginx/html/portal.json \
+# The pinned base image carries the Alpine packages it was built with; pick up security fixes
+# released since then so the image scan passes (Section 11.2, stage 10).
+RUN apk upgrade --no-cache \
+    && rm -f /usr/share/nginx/html/portal.json \
     && ln -s /tmp/securehr-config/portal.json /usr/share/nginx/html/portal.json
 USER nginx
 

@@ -79,13 +79,28 @@ proxy_redirect off;
 proxy_read_timeout 120s;
 
 # ---------------------------------------------------------------------------------------------
-# Port 80: health check for the container, everything else redirects to HTTPS (Section 8.4).
+# Port 80: our hostnames redirect to HTTPS (Section 8.4). Only names this edge serves are
+# redirected, so a forged Host header cannot turn the edge into an open redirect.
+server {
+    listen ${PORT};
+    server_name ${EDGE_HOST_PREFIX}${SECUREHR_DOMAIN}
+                ${EDGE_HOST_PREFIX}auth.${SECUREHR_DOMAIN}
+                ${EDGE_HOST_PREFIX}ci.${SECUREHR_DOMAIN}
+                ${EDGE_HOST_PREFIX}grafana.${SECUREHR_DOMAIN}
+                ${EDGE_HOST_PREFIX}directory.${SECUREHR_DOMAIN};
+
+    location / {
+        return 301 https://$host:${EDGE_PUBLIC_PORT}$request_uri;
+    }
+}
+
+# Any other Host on port 80 gets no redirect.
 server {
     listen ${PORT} default_server;
     server_name _;
 
     location / {
-        return 301 https://$host:${EDGE_PUBLIC_PORT}$request_uri;
+        return 421;
     }
 }
 

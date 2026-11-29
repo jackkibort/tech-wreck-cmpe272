@@ -40,7 +40,7 @@ security headers and the request ID, and routes each hostname and path to its se
 | directory.securehr.local | `/` | `ldap:17170` | |
 | any other name | `/` | none | 421 |
 
-Port 80 redirects everything to HTTPS. Upstream names are resolved per request through Docker's
+Port 80 redirects the hostnames above to HTTPS; any other Host gets 421 (no open redirect). Upstream names are resolved per request through Docker's
 DNS, so the edge starts even when a service is not up yet (that route answers 503 until it is).
 
 ## Security settings (Section 8.4)
