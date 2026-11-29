@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { buildOidcSettings, loadPortalConfig } from './oidcConfig';
+import { buildOidcSettings, currentPath, loadPortalConfig, safeReturnPath } from './oidcConfig';
 
 const config = {
   authority: 'https://auth.securehr.local/realms/securehr',
@@ -49,5 +49,23 @@ describe('loadPortalConfig', () => {
     await expect(loadPortalConfig(fetchFn as typeof fetch)).rejects.toThrow(
       /configuration \(404\)/,
     );
+  });
+});
+
+describe('return to the requested page after sign-in', () => {
+  it('carries path, query and hash', () => {
+    expect(currentPath({ pathname: '/employees/10012', search: '?tab=1', hash: '#salary' })).toBe(
+      '/employees/10012?tab=1#salary',
+    );
+  });
+
+  it('accepts only paths on this site (no open redirect)', () => {
+    expect(safeReturnPath('/employees/10012')).toBe('/employees/10012');
+    expect(safeReturnPath(undefined)).toBe('/');
+    expect(safeReturnPath('https://evil.example/')).toBe('/');
+    expect(safeReturnPath('//evil.example/')).toBe('/');
+    expect(safeReturnPath('/\\evil.example/')).toBe('/');
+    expect(safeReturnPath('/a\\b')).toBe('/');
+    expect(safeReturnPath('javascript:alert(1)')).toBe('/');
   });
 });

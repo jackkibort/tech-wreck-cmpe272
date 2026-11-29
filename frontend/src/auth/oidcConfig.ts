@@ -44,3 +44,21 @@ export async function loadPortalConfig(
   }
   return (await response.json()) as PortalConfig;
 }
+
+/** The page the user is on, carried through the Keycloak round trip in `url_state`. */
+export function currentPath(
+  location: Pick<Location, 'pathname' | 'search' | 'hash'> = window.location,
+): string {
+  return location.pathname + location.search + location.hash;
+}
+
+/**
+ * Where to go after the sign-in callback. Only a path on this site is accepted ("/x", never
+ * "//host" or "/\host"), so a crafted url_state can't turn the callback into an open redirect.
+ */
+export function safeReturnPath(urlState: unknown): string {
+  if (typeof urlState !== 'string' || !/^\/(?![/\\])/.test(urlState) || urlState.includes('\\')) {
+    return '/';
+  }
+  return urlState;
+}

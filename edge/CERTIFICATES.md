@@ -50,12 +50,17 @@ certificate `edge/certs/rootCA.pem` (public part only). Containers that call
 
 ## Step 4: point the hostnames at your machine
 
-Add this line to your hosts file (`/etc/hosts` on macOS/Linux,
+Add these two lines to your hosts file (`/etc/hosts` on macOS/Linux,
 `C:\Windows\System32\drivers\etc\hosts` on Windows, edited as administrator):
 
 ```text
 127.0.0.1 securehr.local auth.securehr.local ci.securehr.local grafana.securehr.local directory.securehr.local staging.securehr.local staging.auth.securehr.local staging.ci.securehr.local staging.grafana.securehr.local staging.directory.securehr.local
+::1 securehr.local auth.securehr.local ci.securehr.local grafana.securehr.local directory.securehr.local staging.securehr.local staging.auth.securehr.local staging.ci.securehr.local staging.grafana.securehr.local staging.directory.securehr.local
 ```
+
+The `::1` (IPv6) line matters on macOS. Names ending in `.local` are also looked up with Bonjour,
+and with only the IPv4 line every lookup waits about 5 seconds for an IPv6 answer. Pages then
+load slowly and sign-in redirects can time out. The edge listens on both IPv4 and IPv6.
 
 Inside Docker no hosts file is needed: the edge service carries these names as network aliases.
 

@@ -7,3 +7,9 @@ add_header X-Content-Type-Options    "nosniff" always;
 add_header Referrer-Policy           "strict-origin-when-cross-origin" always;
 add_header Permissions-Policy        "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
 add_header X-Request-ID              $securehr_request_id always;
+
+# The edge is the only source of these two headers. The upstreams (Spring Security, Keycloak,
+# Grafana) send their own copies, and a repeated header such as "nosniff, nosniff" is not a valid
+# value, so a browser may ignore it. Locations here never use proxy_hide_header, so they inherit it.
+proxy_hide_header Strict-Transport-Security;
+proxy_hide_header X-Content-Type-Options;

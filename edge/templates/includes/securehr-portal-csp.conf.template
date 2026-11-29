@@ -3,4 +3,6 @@
 # (EDGE_AUTH_ORIGIN) for tokens. Tokens are renewed with refresh tokens, not a hidden iframe, so
 # no frame-src is needed and the portal itself may never be framed.
 add_header X-Frame-Options "DENY" always;
+# The APIs send their own X-Frame-Options; keep only the edge's (see securehr-security-headers.conf).
+proxy_hide_header X-Frame-Options;
 add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' ${EDGE_AUTH_ORIGIN}; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self' ${EDGE_AUTH_ORIGIN}" always;

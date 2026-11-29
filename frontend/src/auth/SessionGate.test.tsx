@@ -50,6 +50,8 @@ describe('SessionGate', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('Redirecting to sign-in');
     expect(auth.signinRedirect).toHaveBeenCalledTimes(1);
+    // The current page travels through Keycloak so the user comes back to it.
+    expect(auth.signinRedirect).toHaveBeenCalledWith({ url_state: '/' });
     expect(fetchFn).not.toHaveBeenCalled();
   });
 
