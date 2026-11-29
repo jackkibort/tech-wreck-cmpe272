@@ -21,14 +21,26 @@ while IFS=$'\t' read -r id method path; do
   fi
 done < "${PAYLOADS}"
 
-# Without a token the API answers 401, which proves the request reached it past the firewall.
-status="$(curl -s -o /dev/null -w '%{http_code}' "${BASE_URL}/api/employees?q=Bridgland&deptNo=d005")"
-if [[ "${status}" == "403" ]]; then
-  echo "FAIL  NORMAL   a normal search was blocked (false positive)"
-  failures=$((failures + 1))
-else
-  printf 'PASS  %-8s not blocked (%s)\n' "NORMAL" "${status}"
-fi
+# Normal portal traffic must pass the firewall (no false positives). Without a token the APIs
+# answer 401, which proves the request reached them; only a 403 here is a firewall block.
+expect_not_blocked() {
+  local id="$1" method="$2" path="$3"
+  local status
+  status="$(curl -s -o /dev/null -w '%{http_code}' -X "${method}" "${BASE_URL}${path}")"
+  if [[ "${status}" == "403" ]]; then
+    printf 'FAIL  %-8s %s %s was blocked (false positive)\n' "${id}" "${method}" "${path}"
+    failures=$((failures + 1))
+  else
+    printf 'PASS  %-8s not blocked (%s)\n' "${id}" "${status}"
+  fi
+}
+
+expect_not_blocked NORMAL-1 GET "/api/employees?q=Bridgland&deptNo=d005"
+expect_not_blocked NORMAL-2 GET "/api/employees?q=O%27Brien&title=Senior%20Engineer&hiredFrom=1990-01-01"
+# The portal's runtime settings file (CRS 930130 blocks the name config.json).
+expect_not_blocked NORMAL-3 GET "/portal.json"
+# HR Admin document delete (CRS allows only GET/HEAD/POST/OPTIONS by default).
+expect_not_blocked NORMAL-4 DELETE "/api/documents/3f1c2b9e-1111-4c4c-8888-aaaaaaaaaaaa"
 
 echo "${failures} failure(s)"
 [[ "${failures}" -eq 0 ]]

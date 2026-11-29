@@ -52,6 +52,7 @@ DNS, so the edge starts even when a service is not up yet (that route answers 50
 | Portal and API only | `Content-Security-Policy` (self + Keycloak origin), `X-Frame-Options: DENY` |
 | Server header | Removed entirely |
 | Firewall | ModSecurity on, blocking, paranoia level 1, anomaly threshold 5 (CRS default) |
+| Allowed methods | GET, HEAD, POST, OPTIONS, DELETE (CRS default plus DELETE for the Document API) |
 | Rate limits (per IP) | API 20 r/s (burst 40); export, login posts, uploads 10 r/min (burst 5–10); web 50 r/s |
 | Body size | 1 MB default; 10 MB on `/api/documents` |
 | X-Forwarded-For | Overwritten with the client address, never appended (the edge is the first hop) |
@@ -99,7 +100,7 @@ Add new exceptions only with a reason, as narrow as possible, and list them here
 
 | Check | Command |
 |---|---|
-| TC-SEC-01 firewall payloads | `edge/scripts/waf-test.sh` (all `PASS`, exit 0) |
+| TC-SEC-01 firewall payloads | `edge/scripts/waf-test.sh` (all `PASS`, exit 0): every payload blocked, and normal searches, `/portal.json` and document DELETE not blocked |
 | Security headers | `curl -sI https://securehr.local/` |
 | HTTP → HTTPS | `curl -sI http://securehr.local/` (301) |
 | TLS 1.1 refused | `curl -sI --tls-max 1.1 https://securehr.local/` (handshake fails) |

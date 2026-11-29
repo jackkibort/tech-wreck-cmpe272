@@ -16,6 +16,9 @@ ENV PORT=80 \
     MODSEC_RULE_ENGINE=on \
     BLOCKING_PARANOIA=1 \
     DETECTION_PARANOIA=1 \
+    # CRS allows only GET HEAD POST OPTIONS by default; the Document API deletes with DELETE
+    # (Section 10.3). PUT and PATCH stay blocked: no SecureHR endpoint uses them.
+    ALLOWED_METHODS="GET HEAD POST OPTIONS DELETE" \
     # The request-body limit sits just above the 10 MB upload cap so NGINX, not ModSecurity,
     # rejects oversized uploads with a clear 413.
     MODSEC_REQ_BODY_LIMIT=10600000 \
