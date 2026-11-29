@@ -1,0 +1,25 @@
+$ docker logs securehr-evidence-edge-1 2>/dev/null | grep '"event_type":"WAF_BLOCK"' | tail -1 | python3 -m json.tool
+{
+    "timestamp": "2026-11-29T06:57:16+00:00",
+    "service": "edge",
+    "log_type": "audit",
+    "event_type": "WAF_BLOCK",
+    "outcome": "DENIED",
+    "actor_username": "",
+    "actor_emp_no": null,
+    "actor_roles": [],
+    "target_emp_no": null,
+    "request_id": "f274429ce55f5abb000b955470e414fa",
+    "source_ip": "172.18.0.1",
+    "host": "securehr.local",
+    "method": "GET",
+    "resource": "/api/employees",
+    "status": 403,
+    "bytes_sent": 150,
+    "request_time": 0.0,
+    "upstream_status": "",
+    "upstream_response_time": "",
+    "user_agent": "curl/8.7.1"
+}
+
+[exit code 0] 2026-11-28 22:57 PST

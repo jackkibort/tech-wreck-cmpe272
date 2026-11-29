@@ -1,0 +1,15 @@
+$ docker run --rm -v $PWD:/src -w /src semgrep/semgrep:1.187.0 semgrep scan --metrics=off --disable-version-check --config p/typescript --config p/dockerfile --severity ERROR --error frontend edge 2>&1 | grep -v -E '^\s*$' | tail -12
+└──────────────┘
+✅ Scan completed successfully.
+ • Findings: 0 (0 blocking)
+ • Rules run: 28
+ • Targets scanned: 53
+ • Parsed lines: ~99.1%
+ • Scan skipped: 
+   ◦ Files matching .semgrepignore patterns: 3
+ • Scan was limited to files tracked by git
+ • For a detailed list of skipped files and lines, run semgrep with the --verbose flag
+Ran 28 rules on 53 files: 0 findings.
+(need more rules? `semgrep login` for additional free Semgrep Registry rules)
+
+[exit code 0] 2026-11-28 22:57 PST

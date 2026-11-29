@@ -1,0 +1,32 @@
+$ curl -sI https://securehr.local/ ; echo; curl -sI https://securehr.local/api/me
+HTTP/2 200 
+date: Sun, 29 Nov 2026 06:57:18 GMT
+content-type: text/html
+content-length: 458
+last-modified: Sun, 29 Nov 2026 06:38:24 GMT
+etag: "6b0bc860-1ca"
+cache-control: no-cache
+accept-ranges: bytes
+strict-transport-security: max-age=31536000; includeSubDomains
+x-content-type-options: nosniff
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+x-request-id: 4278341a5ceae14153c72aa8bac976b0
+x-frame-options: DENY
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://auth.securehr.local; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://auth.securehr.local
+
+
+HTTP/2 401 
+date: Sun, 29 Nov 2026 06:57:18 GMT
+content-type: application/json
+content-length: 152
+strict-transport-security: max-age=31536000; includeSubDomains
+x-content-type-options: nosniff
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+x-request-id: 91ea868e9b5de4a149fda9180f28bcd1
+x-frame-options: DENY
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://auth.securehr.local; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://auth.securehr.local
+
+
+[exit code 0] 2026-11-28 22:57 PST
