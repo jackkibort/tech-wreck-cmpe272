@@ -1,0 +1,7 @@
+# Developer-only override publishing LLDAP web UI (17170) and LDAP (3890) on 127.0.0.1
+# for running seed-directory.sh from the host (never used in prod/staging).
+services:
+  ldap:
+    ports:
+      - "127.0.0.1:3890:3890"
+      - "127.0.0.1:17170:17170"

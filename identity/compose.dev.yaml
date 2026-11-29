@@ -1,0 +1,6 @@
+# Developer-only override publishing Keycloak on 127.0.0.1:8081 for running configure-identity.sh
+# and minting test tokens from the host (never used in prod/staging).
+services:
+  keycloak:
+    ports:
+      - "127.0.0.1:8081:8080"

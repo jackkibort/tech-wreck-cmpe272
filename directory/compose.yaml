@@ -1,0 +1,39 @@
+# Directory area file (owner: Jack; Section 0.2, 0.4), included by the root Compose file.
+# LLDAP stands in for corporate Active Directory (base DN dc=securehr,dc=local).
+services:
+  ldap:
+    image: lldap/lldap:v0.6.1
+    restart: unless-stopped
+    environment:
+      LLDAP_JWT_SECRET: ${LLDAP_JWT_SECRET}
+      LLDAP_LDAP_USER_PASS: ${LLDAP_ADMIN_PASSWORD}
+      LLDAP_LDAP_BASE_DN: dc=securehr,dc=local
+      LLDAP_LDAP_PORT: 3890
+      LLDAP_HTTP_PORT: 17170
+      LLDAP_VERBOSE: "false"
+    volumes:
+      - ldap-data:/data
+    healthcheck:
+      test: ["CMD", "/app/lldap", "healthcheck", "--config-file", "/data/lldap_config.toml"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - directory
+      - edge
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - SETUID
+      - SETGID
+
+volumes:
+  ldap-data:
+
+networks:
+  directory:
+  edge:
