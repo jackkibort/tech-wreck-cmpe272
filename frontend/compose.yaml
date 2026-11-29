@@ -7,7 +7,7 @@ services:
       context: .
     restart: unless-stopped
     environment:
-      # Public values only; written to /config.json at start-up (Section 0.9).
+      # Public values only; written to /portal.json at start-up (Section 0.9).
       KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI}
       PORTAL_CLIENT_ID: ${PORTAL_CLIENT_ID:-securehr-portal}
     networks:

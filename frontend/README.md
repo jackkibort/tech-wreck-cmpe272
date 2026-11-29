@@ -45,7 +45,7 @@ A user whose `GET /api/me` returns 403 (an Auditor, or an unlinked GitHub accoun
 | No iframes                          | Refresh-token renewal and `monitorSession: false`, so the edge CSP can set `frame-src 'none'`                                                                                                                                                                         |
 | Cookies never sent to the APIs      | `credentials: 'omit'`; the token travels only in `Authorization`                                                                                                                                                                                                      |
 | Salary reads only when allowed      | The salary request is made only for self or HR Admin, so the UI never triggers needless `ACCESS_DENIED` audit events                                                                                                                                                  |
-| No runtime secrets                  | `/config.json` holds only the public issuer URL and client ID                                                                                                                                                                                                         |
+| No runtime secrets                  | `/portal.json` holds only the public issuer URL and client ID                                                                                                                                                                                                         |
 
 ## Error handling (TC-UI-02)
 
@@ -64,7 +64,7 @@ The request ID is shown so a user can quote it and an Auditor can find the event
 ## Configuration
 
 The same image runs in production and staging. At start-up the container writes
-`/config.json` from two Section 0.9 variables:
+`/portal.json` from two Section 0.9 variables:
 
 | Variable              | Example                                       |
 | --------------------- | --------------------------------------------- |
@@ -81,7 +81,7 @@ Node.js 22 LTS (>= 22.12).
 ```bash
 cd frontend
 npm ci
-npm run dev          # Vite dev server on http://localhost:5173 (uses public/config.json)
+npm run dev          # Vite dev server on http://localhost:5173 (uses public/portal.json)
 ```
 
 For a real sign-in the app must be served from `https://securehr.local`, since that is the
@@ -121,7 +121,7 @@ IDs:
 | Filters in the URL                                   | `employees/filters.ts`                         | Searches can be bookmarked; Back works                             |
 | Stale-response guard                                 | `shared/hooks/useApiResource.ts`               | Results for an old filter are discarded                            |
 | Lazy-loaded chart                                    | `employees/EmployeePage.tsx`                   | Keeps the charting library out of the first page load              |
-| Runtime `/config.json`                               | `docker/40-write-config.sh`                    | One image for staging and production                               |
+| Runtime `/portal.json`                               | `docker/40-write-config.sh`                    | One image for staging and production                               |
 | Read-only container, non-root NGINX                  | `Dockerfile`, `compose.yaml`                   | Least privilege                                                    |
 
 ## Pinned versions

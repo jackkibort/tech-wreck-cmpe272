@@ -36,11 +36,11 @@ describe('OIDC settings (Section 0.5, 4.3)', () => {
 });
 
 describe('loadPortalConfig', () => {
-  it('reads /config.json without caching', async () => {
+  it('reads /portal.json without caching', async () => {
     const fetchFn = vi.fn(() => Promise.resolve(new Response(JSON.stringify(config))));
 
     await expect(loadPortalConfig(fetchFn as unknown as typeof fetch)).resolves.toEqual(config);
-    expect(fetchFn).toHaveBeenCalledWith('/config.json', { cache: 'no-store' });
+    expect(fetchFn).toHaveBeenCalledWith('/portal.json', { cache: 'no-store' });
   });
 
   it('fails clearly when the file is missing', async () => {

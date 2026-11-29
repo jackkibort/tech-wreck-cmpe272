@@ -1,6 +1,6 @@
 import { InMemoryWebStorage, WebStorageStateStore, type UserManagerSettings } from 'oidc-client-ts';
 
-/** Runtime settings served as /config.json by the ui container (see docker/). */
+/** Runtime settings served as /portal.json by the ui container (see docker/). */
 export interface PortalConfig {
   authority: string;
   clientId: string;
@@ -31,11 +31,14 @@ export function buildOidcSettings(config: PortalConfig, origin: string): UserMan
   };
 }
 
-/** Loads /config.json; the same image serves production and staging (Section 11.3). */
+/**
+ * Loads /portal.json; the same image serves production and staging (Section 11.3).
+ * Not named config.json: the firewall's restricted-file rule (CRS 930130) blocks that name.
+ */
 export async function loadPortalConfig(
   fetchFn: typeof fetch = window.fetch.bind(window),
 ): Promise<PortalConfig> {
-  const response = await fetchFn('/config.json', { cache: 'no-store' });
+  const response = await fetchFn('/portal.json', { cache: 'no-store' });
   if (!response.ok) {
     throw new Error(`Could not load portal configuration (${response.status}).`);
   }

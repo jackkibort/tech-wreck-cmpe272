@@ -16,11 +16,11 @@ COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY docker/40-write-config.sh /docker-entrypoint.d/40-write-config.sh
 COPY --from=build /app/dist /usr/share/nginx/html
 
-# config.json is written at start-up into a writable folder and linked into the web root, so the
+# portal.json is written at start-up into a writable folder and linked into the web root, so the
 # web root itself stays read-only (Compose mounts /tmp as tmpfs).
 USER root
-RUN rm -f /usr/share/nginx/html/config.json \
-    && ln -s /tmp/securehr-config/config.json /usr/share/nginx/html/config.json
+RUN rm -f /usr/share/nginx/html/portal.json \
+    && ln -s /tmp/securehr-config/portal.json /usr/share/nginx/html/portal.json
 USER nginx
 
 EXPOSE 8080
