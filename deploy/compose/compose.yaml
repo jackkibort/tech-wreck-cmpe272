@@ -16,6 +16,9 @@ include:
   # Arthi: edge (NGINX + ModSecurity) and portal static files
   - ../../edge/compose.yaml
   - ../../frontend/compose.yaml
+  # Samhitha: Jenkins and the webhook relay; Alloy, Loki and Grafana
+  - ../../ci/compose.yaml
+  - ../../observability/compose.yaml
 
 # Shared Docker networks (Section 4.2). Area files list the same names, so Compose merges them
 # into one network per name for the whole project.
