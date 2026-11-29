@@ -363,57 +363,54 @@ upsert_client "grafana" "$(jq -nc --arg d "$SECUREHR_DOMAIN" --arg sec "$grafana
 }')" "false"
 
 # 7. Conditional OTP MFA for HR_ADMIN and AUDITOR (Section 0.5, 8.3)
-flows=$(kc GET "/realms/securehr/authentication/flows")
-if ! echo "$flows" | jq -e '.[] | select(.alias == "securehr-browser")' >/dev/null; then
-  kc POST "/realms/securehr/authentication/flows/browser/copy" '{"newName":"securehr-browser"}' >/dev/null
-
-  # Add conditional subflow for HR_ADMIN OTP
-  kc POST "/realms/securehr/authentication/flows/securehr-browser/executions/flow" \
-    '{"alias":"securehr-mfa-hr","type":"basic-flow","provider":"registration-page-form","description":"Conditional OTP for HR_ADMIN"}' >/dev/null
-  execs=$(kc GET "/realms/securehr/authentication/flows/securehr-browser/executions")
-  hr_sub_id=$(echo "$execs" | jq -r '.[] | select(.displayName == "securehr-mfa-hr") | .id')
-  kc PUT "/realms/securehr/authentication/flows/securehr-browser/executions" \
-    "$(jq -nc --arg id "$hr_sub_id" '{id: $id, requirement: "CONDITIONAL"}')" >/dev/null
-  kc POST "/realms/securehr/authentication/flows/securehr-mfa-hr/executions/execution" \
-    '{"provider":"conditional-user-role"}' >/dev/null
-  kc POST "/realms/securehr/authentication/flows/securehr-mfa-hr/executions/execution" \
-    '{"provider":"auth-otp-form"}' >/dev/null
-  hr_execs=$(kc GET "/realms/securehr/authentication/flows/securehr-mfa-hr/executions")
-  hr_cond_id=$(echo "$hr_execs" | jq -r '.[] | select(.providerId == "conditional-user-role") | .id')
-  hr_otp_id=$(echo "$hr_execs" | jq -r '.[] | select(.providerId == "auth-otp-form") | .id')
-  kc PUT "/realms/securehr/authentication/flows/securehr-mfa-hr/executions" \
-    "$(jq -nc --arg id "$hr_cond_id" '{id: $id, requirement: "REQUIRED"}')" >/dev/null
-  kc PUT "/realms/securehr/authentication/flows/securehr-mfa-hr/executions" \
-    "$(jq -nc --arg id "$hr_otp_id" '{id: $id, requirement: "REQUIRED"}')" >/dev/null
-  kc POST "/realms/securehr/authentication/executions/${hr_cond_id}/config" \
-    '{"alias":"hr-admin-role-cond","config":{"condUserRole":"HR_ADMIN","negate":"false"}}' >/dev/null
-
-  # Add conditional subflow for AUDITOR OTP
-  kc POST "/realms/securehr/authentication/flows/securehr-browser/executions/flow" \
-    '{"alias":"securehr-mfa-auditor","type":"basic-flow","provider":"registration-page-form","description":"Conditional OTP for AUDITOR"}' >/dev/null
-  execs=$(kc GET "/realms/securehr/authentication/flows/securehr-browser/executions")
-  aud_sub_id=$(echo "$execs" | jq -r '.[] | select(.displayName == "securehr-mfa-auditor") | .id')
-  kc PUT "/realms/securehr/authentication/flows/securehr-browser/executions" \
-    "$(jq -nc --arg id "$aud_sub_id" '{id: $id, requirement: "CONDITIONAL"}')" >/dev/null
-  kc POST "/realms/securehr/authentication/flows/securehr-mfa-auditor/executions/execution" \
-    '{"provider":"conditional-user-role"}' >/dev/null
-  kc POST "/realms/securehr/authentication/flows/securehr-mfa-auditor/executions/execution" \
-    '{"provider":"auth-otp-form"}' >/dev/null
-  aud_execs=$(kc GET "/realms/securehr/authentication/flows/securehr-mfa-auditor/executions")
-  aud_cond_id=$(echo "$aud_execs" | jq -r '.[] | select(.providerId == "conditional-user-role") | .id')
-  aud_otp_id=$(echo "$aud_execs" | jq -r '.[] | select(.providerId == "auth-otp-form") | .id')
-  kc PUT "/realms/securehr/authentication/flows/securehr-mfa-auditor/executions" \
-    "$(jq -nc --arg id "$aud_cond_id" '{id: $id, requirement: "REQUIRED"}')" >/dev/null
-  kc PUT "/realms/securehr/authentication/flows/securehr-mfa-auditor/executions" \
-    "$(jq -nc --arg id "$aud_otp_id" '{id: $id, requirement: "REQUIRED"}')" >/dev/null
-  kc POST "/realms/securehr/authentication/executions/${aud_cond_id}/config" \
-    '{"alias":"auditor-role-cond","config":{"condUserRole":"AUDITOR","negate":"false"}}' >/dev/null
-
-  # Bind securehr-browser flow to realm
-  current_realm=$(kc GET "/realms/securehr")
-  kc PUT "/realms/securehr" "$(echo "$current_realm" | jq '.browserFlow = "securehr-browser"')" >/dev/null
-  echo "Configured conditional OTP MFA flow: securehr-browser"
+# Recreate securehr-browser cleanly so re-runs also repair any older flow layout.
+current_realm=$(kc GET "/realms/securehr")
+if [[ "$(echo "$current_realm" | jq -r '.browserFlow')" == "securehr-browser" ]]; then
+  kc PUT "/realms/securehr" "$(echo "$current_realm" | jq '.browserFlow = "browser"')" >/dev/null
 fi
+existing_browser_id=$(kc GET "/realms/securehr/authentication/flows" | jq -r '.[] | select(.alias == "securehr-browser") | .id // empty')
+if [[ -n "$existing_browser_id" ]]; then
+  kc DELETE "/realms/securehr/authentication/flows/${existing_browser_id}" >/dev/null
+fi
+
+kc POST "/realms/securehr/authentication/flows/browser/copy" '{"newName":"securehr-browser"}' >/dev/null
+
+# Disable the copied stock "Conditional OTP" subflow inside securehr-browser forms so MFA users aren't prompted twice
+forms_execs=$(kc GET "/realms/securehr/authentication/flows/securehr-browser%20forms/executions")
+stock_otp_id=$(echo "$forms_execs" | jq -r '.[] | select(.displayName == "securehr-browser Browser - Conditional OTP") | .id // empty')
+if [[ -n "$stock_otp_id" ]]; then
+  kc PUT "/realms/securehr/authentication/flows/securehr-browser%20forms/executions"     "$(jq -nc --arg id "$stock_otp_id" '{id: $id, requirement: "DISABLED", priority: 20}')" >/dev/null
+fi
+
+add_role_mfa_subflow() {
+  local sub_alias="$1" desc="$2" cond_alias="$3" role_name="$4" sub_priority="$5"
+  kc POST "/realms/securehr/authentication/flows/securehr-browser%20forms/executions/flow"     "$(jq -nc --arg a "$sub_alias" --arg d "$desc" '{alias: $a, type: "basic-flow", provider: "registration-page-form", description: $d}')" >/dev/null
+
+  local f_execs sub_id
+  f_execs=$(kc GET "/realms/securehr/authentication/flows/securehr-browser%20forms/executions")
+  sub_id=$(echo "$f_execs" | jq -r --arg a "$sub_alias" '.[] | select(.displayName == $a) | .id')
+  kc PUT "/realms/securehr/authentication/flows/securehr-browser%20forms/executions"     "$(jq -nc --arg id "$sub_id" --argjson p "$sub_priority" '{id: $id, requirement: "CONDITIONAL", priority: $p}')" >/dev/null
+
+  kc POST "/realms/securehr/authentication/flows/${sub_alias}/executions/execution"     '{"provider":"conditional-user-role"}' >/dev/null
+  kc POST "/realms/securehr/authentication/flows/${sub_alias}/executions/execution"     '{"provider":"auth-otp-form"}' >/dev/null
+
+  local s_execs cond_id otp_id
+  s_execs=$(kc GET "/realms/securehr/authentication/flows/${sub_alias}/executions")
+  cond_id=$(echo "$s_execs" | jq -r '.[] | select(.providerId == "conditional-user-role") | .id')
+  otp_id=$(echo "$s_execs" | jq -r '.[] | select(.providerId == "auth-otp-form") | .id')
+
+  kc PUT "/realms/securehr/authentication/flows/${sub_alias}/executions"     "$(jq -nc --arg id "$cond_id" '{id: $id, requirement: "REQUIRED", priority: 10}')" >/dev/null
+  kc PUT "/realms/securehr/authentication/flows/${sub_alias}/executions"     "$(jq -nc --arg id "$otp_id" '{id: $id, requirement: "REQUIRED", priority: 20}')" >/dev/null
+  kc POST "/realms/securehr/authentication/executions/${cond_id}/config"     "$(jq -nc --arg a "$cond_alias" --arg r "$role_name" '{alias: $a, config: {condUserRole: $r, negate: "false"}}')" >/dev/null
+}
+
+add_role_mfa_subflow "securehr-mfa-hr" "Conditional OTP for HR_ADMIN" "hr-admin-role-cond" "HR_ADMIN" 30
+add_role_mfa_subflow "securehr-mfa-auditor" "Conditional OTP for AUDITOR" "auditor-role-cond" "AUDITOR" 40
+
+# Bind securehr-browser flow to realm
+current_realm=$(kc GET "/realms/securehr")
+kc PUT "/realms/securehr" "$(echo "$current_realm" | jq '.browserFlow = "securehr-browser"')" >/dev/null
+echo "Configured conditional OTP MFA flow: securehr-browser"
 
 # 8. Configure GitHub Identity Provider with mandatory directory account linking (Section 0.5)
 if ! echo "$flows" | jq -e '.[] | select(.alias == "securehr-first-broker-login")' >/dev/null; then
