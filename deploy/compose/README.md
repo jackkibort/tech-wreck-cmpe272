@@ -10,6 +10,7 @@ shared networks and the list of area files; every service is defined in its owne
 |---|---|
 | `compose.yaml` | Declares the shared networks and includes each area's `compose.yaml` |
 | `../../.env.example` | Template for the git-ignored root `.env` (Section 0.9) |
+| `compose.staging.yaml` | Staging override: staging's api and docs-api borrow production's mysql, vault, docs-db and keycloak |
 | `reset-demo.sh` | Demo reset procedure (Section 13.3) |
 
 ## Included area files
@@ -34,8 +35,31 @@ Other areas are added to the `include:` list as their Compose file lands on main
 | data | api, mysql, docs-api, docs-db, keycloak, keycloak-db |
 | directory | keycloak, ldap |
 | logs | alloy, loki, grafana |
+| shared (`securehr-shared`) | production's mysql, vault, docs-db; staging's api, docs-api |
 
 Area files repeat the network names they use; Compose merges them into one network per name.
+
+## Staging (Section 11.3)
+
+Staging (`securehr-staging`) runs its own edge, ui, api and docs-api and borrows production's
+mysql, vault, docs-db and keycloak. Compose projects can't see each other's networks, so:
+
+- **`securehr-shared`** is one network with a fixed Docker name, created by `securehr-prod`. Only
+  the services staging borrows (mysql, vault, docs-db) and staging's api and docs-api join it.
+  Production's api and docs-api must not: two services named `api` on one network would send
+  production traffic to staging at random.
+- **Keycloak through the host.** The APIs fetch token keys from `https://auth.securehr.local`
+  (Section 0.5). Staging's edge serves only `staging.*` names, so `compose.staging.yaml` points
+  that name at the host, where the production edge publishes 443 and forwards to keycloak.
+
+Production must be running first (it creates `securehr-shared`):
+
+```bash
+docker compose -p securehr-staging --env-file .env -f deploy/compose/compose.yaml \
+  -f edge/compose.staging.yaml -f deploy/compose/compose.staging.yaml up -d edge ui api docs-api
+```
+
+Stop staging before running `down` on production, or production can't remove the shared network.
 
 ## How to run
 

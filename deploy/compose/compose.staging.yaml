@@ -1,0 +1,31 @@
+# Staging override (Section 11.3), used only by the securehr-staging project, together with
+# edge/compose.staging.yaml:
+#   docker compose -p securehr-staging --env-file .env -f deploy/compose/compose.yaml \
+#     -f edge/compose.staging.yaml -f deploy/compose/compose.staging.yaml up -d edge ui api docs-api
+#
+# Staging runs its own edge, ui, api and docs-api, and borrows production's mysql, vault, docs-db
+# and keycloak. Production must be running first: it creates the securehr-shared network.
+networks:
+  # Created by securehr-prod; staging only attaches to it.
+  shared:
+    name: securehr-shared
+    external: true
+
+services:
+  api:
+    networks:
+      # Reaches production's mysql and vault by name on the shared network.
+      - shared
+    extra_hosts:
+      # Token signing keys come from the issuer URL, https://auth.securehr.local (Section 0.5).
+      # Staging's own edge serves only staging.* names, so this points the name at the host,
+      # where the production edge publishes 443 and forwards to keycloak.
+      - "auth.${SECUREHR_DOMAIN:-securehr.local}:host-gateway"
+
+  # docs-api gets the same two settings once /docs-api is on main (owner: Jack), plus its staging
+  # database (DOCS_DB_NAME=securehr_docs_staging, Section 0.8):
+  #   docs-api:
+  #     networks: [shared]
+  #     extra_hosts: ["auth.${SECUREHR_DOMAIN:-securehr.local}:host-gateway"]
+  #     environment:
+  #       DOCS_DB_NAME: securehr_docs_staging

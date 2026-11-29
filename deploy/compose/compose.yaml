@@ -33,3 +33,9 @@ networks:
   directory:
   # Log pipeline (alloy, loki, grafana).
   logs:
+  # Services staging borrows from production (Section 11.3): mysql, vault and docs-db join it, and
+  # so do staging's api and docs-api (compose.staging.yaml). Production's api and docs-api must
+  # NOT join it: two services named "api" on one network would mix prod and staging traffic.
+  # A fixed Docker name so both Compose projects use the same network; production creates it.
+  shared:
+    name: securehr-shared
