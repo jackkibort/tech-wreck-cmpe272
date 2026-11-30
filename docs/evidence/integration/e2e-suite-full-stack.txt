@@ -1,0 +1,24 @@
+$ python3 -I ~/.cache/securehr-test/junit-summary.py e2e/reports/junit.xml
+PASS TC-AUTH-01 directory user signs in through SSO and reaches the portal
+PASS TC-AUTH-02 HR Admin is asked for a one-time code
+SKIP TC-AUTH-03 one login opens Jenkins and Grafana for a dev user
+FAIL TC-AUTH-04 signing out ends the session across apps
+     Error: page.goto: net::ERR_ABORTED at https://securehr.local/ | - navigating to "https://securehr.local/", waiting until "load" | Error Context: ../test-results/01-auth-TC-AUTH-04-signing-out-ends-the-session-across-apps-chromium/error-context.md
+FAIL TC-E2E-01 employee searches the directory and opens own profile with salary chart
+     Error: expect(page).toHaveURL(expected) failed | Expected pattern: /\/employees\/10012$/ | Received string:  "https://securehr.local/employees/29217" | Error Context: ../test-results/02-employee-journeys-TC-E2-2f09a-n-profile-with-salary-chart-chromium/error-context.md
+PASS TC-E2E-02 manager views a team member with no salary shown
+FAIL TC-E2E-03 HR Admin uploads a payslip; that employee can download it
+     Error: expect(locator).toBeVisible() failed | Locator: getByRole('cell', { name: 'E2E payslip 1796003410361' }) | Expected: visible | Error: strict mode violation: getByRole('cell', { name: 'E2E payslip 1796003410361' }) resolved to 2 elements: | Error Context: ../test-results/03-hr-operations-TC-E2E-03-63748-at-employee-can-download-it-chromium/er
+FAIL TC-E2E-04 HR Admin exports a filtered CSV
+     Error: expect(locator).toContainText(expected) failed | Locator: getByLabel('Signed in as') | Expected substring: "demo.hradmin" | Error: element(s) not found | Error Context: ../test-results/03-hr-operations-TC-E2E-04-HR-Admin-exports-a-filtered-CSV-chromium/error-context.md
+PASS TC-E2E-06 five wrong passwords lock the account
+SKIP TC-E2E-07 unlinked GitHub login gets no access (manual test)
+PASS TC-SEC-02 security headers on /
+PASS TC-SEC-02 security headers on /api/me
+PASS TC-SEC-02 security headers on /api/documents
+FAIL TC-AUD-01 N salary views produce exactly N audit events with all fields
+     Error: expect(locator).toContainText(expected) failed | Locator: getByLabel('Signed in as') | Expected substring: "demo.hradmin" | Error: element(s) not found | Error Context: ../test-results/06-audit-TC-AUD-01-N-salar-77eb3-udit-events-with-all-fields-chromium/error-context.md
+FAIL TC-E2E-05 auditor sees the audit dashboards with the events just generated
+     Error: expect(locator).toBeVisible() failed | Locator: getByText('SALARY_READ').first() | Expected: visible | Error: element(s) not found | Error Context: ../test-results/06-audit-TC-E2E-05-auditor-ba9a3-h-the-events-just-generated-chromium/error-context.md
+
+[exit code 0] 2026-11-29 17:55 PST

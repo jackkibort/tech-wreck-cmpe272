@@ -56,7 +56,7 @@ describe('Documents (UC-07, UC-08)', () => {
     });
 
     await screen.findByRole('cell', { name: 'Payslip November 2026' });
-    await userEvent.selectOptions(screen.getByLabelText('Filter by category'), 'POLICY');
+    await userEvent.selectOptions(screen.getByLabelText('Filter by type'), 'POLICY');
 
     await waitFor(() => {
       expect(api.requested()).toContain('GET /api/documents?category=POLICY&page=0&size=25');

@@ -1,6 +1,6 @@
 $ docker logs securehr-prod-edge-1 2>/dev/null | grep '"event_type":"WAF_BLOCK"' | tail -1 | python3 -m json.tool
 {
-    "timestamp": "2026-11-29T21:10:17+00:00",
+    "timestamp": "2026-11-30T01:52:48+00:00",
     "service": "edge",
     "log_type": "audit",
     "event_type": "WAF_BLOCK",
@@ -9,8 +9,8 @@ $ docker logs securehr-prod-edge-1 2>/dev/null | grep '"event_type":"WAF_BLOCK"'
     "actor_emp_no": null,
     "actor_roles": [],
     "target_emp_no": null,
-    "request_id": "d67c7633328e83e91c560e7888650fd8",
-    "source_ip": "172.21.0.1",
+    "request_id": "94559c477ded33bc808dd4fae684d34d",
+    "source_ip": "172.20.0.1",
     "host": "securehr.local",
     "method": "GET",
     "resource": "/api/employees",
@@ -22,4 +22,4 @@ $ docker logs securehr-prod-edge-1 2>/dev/null | grep '"event_type":"WAF_BLOCK"'
     "user_agent": "curl/8.7.1"
 }
 
-[exit code 0] 2026-11-29 13:10 PST
+[exit code 0] 2026-11-29 17:52 PST

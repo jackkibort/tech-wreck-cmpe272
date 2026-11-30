@@ -18,9 +18,11 @@ services:
       EDGE_PUBLIC_PORT: "443"
       # Keycloak origin allowed by the portal's Content-Security-Policy.
       EDGE_AUTH_ORIGIN: https://auth.${SECUREHR_DOMAIN:-securehr.local}
-      # Per-IP rate limits (Section 8.4). A load test from one machine may raise EDGE_API_RATE.
+      # Per-IP rate limits (Section 8.4). A load test from one machine may raise EDGE_API_RATE; a
+      # full end-to-end run signs in many times from one machine and may raise
+      # EDGE_SENSITIVE_RATE (login, upload and export posts). Never raise them for the demo.
       EDGE_API_RATE: ${EDGE_API_RATE:-20r/s}
-      EDGE_SENSITIVE_RATE: 10r/m
+      EDGE_SENSITIVE_RATE: ${EDGE_SENSITIVE_RATE:-10r/m}
     volumes:
       # mkcert output from edge/scripts/make-certs.sh (git-ignored).
       - ./certs:/etc/nginx/certs:ro
