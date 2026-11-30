@@ -1,25 +1,38 @@
 #!/usr/bin/env bash
-# Seeds initial demo documents (policies, payslips, and reviews) into the running docs-api
-# as demo.hradmin using a token fetched from Keycloak and password read from Vault.
-# Safe to re-run: deletes existing documents before uploading fresh copies.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
-if [[ -f .env ]]; then
+_caller_vault_addr="${VAULT_ADDR:-}"
+ENV_FILE="${ENV_FILE:-.env}"
+if [[ -f "${ENV_FILE}" ]]; then
   set -a
-  # shellcheck disable=SC1091
-  source .env
+  source "${ENV_FILE}"
   set +a
 fi
+if [[ -n "${_caller_vault_addr}" ]]; then
+  VAULT_ADDR="${_caller_vault_addr}"
+elif [[ "${VAULT_ADDR:-}" == "http://vault:8200" ]]; then
+  VAULT_ADDR="http://127.0.0.1:8200"
+fi
 
-EDGE_URL="${EDGE_URL:-[https://securehr.local](https://securehr.local)}"
-KEYCLOAK_URL="${KEYCLOAK_URL:-[https://auth.securehr.local](https://auth.securehr.local)}"
+EDGE_URL="${EDGE_URL:-https://securehr.local}"
+KEYCLOAK_URL="${KEYCLOAK_URL:-https://auth.securehr.local}"
+KEYCLOAK_ADMIN_URL="${KEYCLOAK_ADMIN_URL:-${KEYCLOAK_URL}}"
 REALM="${KEYCLOAK_REALM:-securehr}"
 CLIENT_ID="${PORTAL_CLIENT_ID:-securehr-portal}"
-VAULT_ADDR="${VAULT_ADDR:-[http://127.0.0.1:8200](http://127.0.0.1:8200)}"
+VAULT_ADDR="${VAULT_ADDR:-http://127.0.0.1:8200}"
 VAULT_TOKEN="${VAULT_TOKEN:-}"
 HRADMIN_USER="${HRADMIN_USER:-demo.hradmin}"
+
+CURL_TLS_ARGS=(-k)
+if [[ -f edge/certs/rootCA.pem ]]; then
+  CURL_TLS_ARGS=(--cacert edge/certs/rootCA.pem)
+fi
+if [[ -n "${CURL_EXTRA_ARGS:-}" ]]; then
+  read -r -a _extra_curl_args <<< "${CURL_EXTRA_ARGS}"
+  CURL_TLS_ARGS+=("${_extra_curl_args[@]}")
+fi
 
 if [[ -z "${HRADMIN_PASSWORD:-}" ]]; then
   if [[ -z "${VAULT_TOKEN}" && -f secrets/.vault-init.json ]]; then
@@ -28,13 +41,57 @@ if [[ -z "${HRADMIN_PASSWORD:-}" ]]; then
   : "${VAULT_TOKEN:?Set VAULT_TOKEN or HRADMIN_PASSWORD before running seed-documents.sh}"
   HRADMIN_PASSWORD="$(
     curl -fsS -H "X-Vault-Token: ${VAULT_TOKEN}" \
-      "${VAULT_ADDR%/}/v1/secret/data/securehr/demo/${HRADMIN_USER}" \
-      | jq -r '.data.data.password'
+      "${VAULT_ADDR%/}/v1/secret/data/securehr/identity/demo-users" \
+      | jq -r '.data.data.demo_hradmin_password'
   )"
 fi
 
+[[ -n "${HRADMIN_PASSWORD}" && "${HRADMIN_PASSWORD}" != "null" ]] || {
+  echo "Failed to resolve password for ${HRADMIN_USER}" >&2
+  exit 1
+}
+
+: "${KEYCLOAK_ADMIN_USERNAME:?KEYCLOAK_ADMIN_USERNAME must be set in .env}"
+: "${KEYCLOAK_ADMIN_PASSWORD:?KEYCLOAK_ADMIN_PASSWORD must be set in .env}"
+
+ADMIN_TOKEN="$(
+  curl -fsS "${CURL_TLS_ARGS[@]}" -X POST "${KEYCLOAK_ADMIN_URL%/}/realms/master/protocol/openid-connect/token" \
+    -d "client_id=admin-cli" \
+    -d "grant_type=password" \
+    -d "username=${KEYCLOAK_ADMIN_USERNAME}" \
+    -d "password=${KEYCLOAK_ADMIN_PASSWORD}" \
+    | jq -r '.access_token'
+)"
+
+CLIENT_JSON="$(
+  curl -fsS "${CURL_TLS_ARGS[@]}" -H "Authorization: Bearer ${ADMIN_TOKEN}" \
+    "${KEYCLOAK_ADMIN_URL%/}/admin/realms/${REALM}/clients?clientId=${CLIENT_ID}" \
+    | jq '.[0]'
+)"
+CLIENT_UUID="$(echo "${CLIENT_JSON}" | jq -r '.id')"
+ORIG_DIRECT_GRANTS="$(echo "${CLIENT_JSON}" | jq -r '.directAccessGrantsEnabled')"
+
+restore_client() {
+  if [[ "${ORIG_DIRECT_GRANTS}" != "true" && -n "${CLIENT_UUID}" && "${CLIENT_UUID}" != "null" ]]; then
+    curl -fsS "${CURL_TLS_ARGS[@]}" -X PUT \
+      -H "Authorization: Bearer ${ADMIN_TOKEN}" \
+      -H "Content-Type: application/json" \
+      -d "$(echo "${CLIENT_JSON}" | jq '.directAccessGrantsEnabled = false')" \
+      "${KEYCLOAK_ADMIN_URL%/}/admin/realms/${REALM}/clients/${CLIENT_UUID}" >/dev/null || true
+  fi
+}
+trap restore_client EXIT
+
+if [[ "${ORIG_DIRECT_GRANTS}" != "true" ]]; then
+  curl -fsS "${CURL_TLS_ARGS[@]}" -X PUT \
+    -H "Authorization: Bearer ${ADMIN_TOKEN}" \
+    -H "Content-Type: application/json" \
+    -d "$(echo "${CLIENT_JSON}" | jq '.directAccessGrantsEnabled = true')" \
+    "${KEYCLOAK_ADMIN_URL%/}/admin/realms/${REALM}/clients/${CLIENT_UUID}" >/dev/null
+fi
+
 TOKEN="$(
-  curl -fsSk -X POST "${KEYCLOAK_URL%/}/realms/${REALM}/protocol/openid-connect/token" \
+  curl -fsS "${CURL_TLS_ARGS[@]}" -X POST "${KEYCLOAK_URL%/}/realms/${REALM}/protocol/openid-connect/token" \
     -H "Content-Type: application/x-www-form-urlencoded" \
     --data-urlencode "grant_type=password" \
     --data-urlencode "client_id=${CLIENT_ID}" \
@@ -43,13 +100,15 @@ TOKEN="$(
     | jq -r '.access_token'
 )"
 
+restore_client
+
 if [[ -z "${TOKEN}" || "${TOKEN}" == "null" ]]; then
   echo "Failed to obtain access token for ${HRADMIN_USER}" >&2
   exit 1
 fi
 
 TMP_DIR="$(mktemp -d)"
-trap 'rm -rf "${TMP_DIR}"' EXIT
+trap 'restore_client; rm -rf "${TMP_DIR}"' EXIT
 
 make_pdf() {
   local path="$1" text="$2"
@@ -76,18 +135,18 @@ PDF
 }
 
 EXISTING_IDS="$(
-  curl -fsSk -H "Authorization: Bearer ${TOKEN}" "${EDGE_URL%/}/api/documents?size=100" \
+  curl -fsS "${CURL_TLS_ARGS[@]}" -H "Authorization: Bearer ${TOKEN}" "${EDGE_URL%/}/api/documents?size=100" \
     | jq -r '.content[].id'
 )"
 for doc_id in ${EXISTING_IDS}; do
-  curl -fsSk -X DELETE -H "Authorization: Bearer ${TOKEN}" \
+  curl -fsS "${CURL_TLS_ARGS[@]}" -X DELETE -H "Authorization: Bearer ${TOKEN}" \
     "${EDGE_URL%/}/api/documents/${doc_id}" >/dev/null
 done
 
 upload_doc() {
   local file="$1" category="$2" title="$3" owner="${4:-}"
   local args=(
-    -fsSk -X POST
+    -fsS "${CURL_TLS_ARGS[@]}" -X POST
     -H "Authorization: Bearer ${TOKEN}"
     -F "file=@${file};type=application/pdf"
     -F "category=${category}"

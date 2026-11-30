@@ -7,7 +7,7 @@ CREATE TABLE documents (
     content_type VARCHAR(100) NOT NULL,
     file_size BIGINT NOT NULL,
     storage_key VARCHAR(255) NOT NULL UNIQUE,
-    sha256 CHAR(64) NOT NULL,
+    sha256 VARCHAR(64) NOT NULL,
     uploaded_by VARCHAR(128) NOT NULL,
     uploaded_at TIMESTAMP WITH TIME ZONE NOT NULL,
     CONSTRAINT chk_documents_category CHECK (category IN ('POLICY', 'PAYSLIP', 'REVIEW')),

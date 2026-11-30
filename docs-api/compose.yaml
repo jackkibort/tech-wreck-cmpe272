@@ -1,6 +1,6 @@
 services:
   docs-db:
-    image: postgres:17.5-alpine
+    image: postgres:17.5
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${DOCS_DB_NAME:-securehr_docs}
@@ -37,6 +37,22 @@ services:
     build:
       context: .
     restart: unless-stopped
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        TRUST_OPTS=""
+        if [ -f /etc/ssl/certs/securehr-root-ca.pem ]; then
+          cp "$$JAVA_HOME/lib/security/cacerts" /tmp/cacerts &&
+          chmod 644 /tmp/cacerts &&
+          keytool -importcert -noprompt -trustcacerts \
+            -alias securehr-root-ca \
+            -file /etc/ssl/certs/securehr-root-ca.pem \
+            -keystore /tmp/cacerts \
+            -storepass changeit >/dev/null &&
+          TRUST_OPTS="-Djavax.net.ssl.trustStore=/tmp/cacerts -Djavax.net.ssl.trustStorePassword=changeit"
+        fi
+        exec java $$TRUST_OPTS -XX:MaxRAMPercentage=75 org.springframework.boot.loader.launch.JarLauncher
     environment:
       KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI}
       DOCS_AUDIENCE: ${DOCS_AUDIENCE:-securehr-docs}
@@ -53,6 +69,7 @@ services:
         required: false
     volumes:
       - docs-files:/var/lib/securehr/docs
+      - ../edge/certs/rootCA.pem:/etc/ssl/certs/securehr-root-ca.pem:ro,z
     networks:
       - edge
       - app
