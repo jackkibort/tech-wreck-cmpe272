@@ -51,14 +51,49 @@ saving a pipeline script in a job's configure page, and that page's script check
 expected: jobs come from configuration as code (`ci/jenkins/casc/jobs.yaml`) and pipelines from
 `ci/Jenkinsfile`, never from the web UI.
 
-## Not yet captured
+## Full pipeline on the full stack (Nov 30, 2026)
+
+The whole stack set up from scratch, following the root README: dataset imported and verified,
+Vault, LLDAP, Keycloak, both databases, all images built, and Jenkins signing in through Keycloak.
+Jenkins built `main` at `c4f78d4` plus the fixes in this pull request (and Jack's open PR #47 for
+the docs-api test setup), from a local copy of the repository since the GitHub token isn't in
+Vault yet.
+
+**Build #7 passed all 14 stages**, including staging deploy, Playwright and ZAP against staging,
+and promotion to production after `demo.dev` approved it.
+
+| File | Shows |
+|---|---|
+| `full-run-main-build-7-all-14-stages-pass.png` | Build #7: success, approved by demo.dev; no gitleaks, Semgrep or Trivy warnings; coverage 94.8% (Employee API) and 85.8% (Document API) |
+| `full-run-test-results-175.png` | 175 tests, all passing (1 skipped: TC-E2E-07, manual): Java unit and integration, frontend and Playwright |
+| `full-run-playwright-report-staging.png` | Stage 12 against staging: 14 passed, 0 failed, 0 flaky, 1 skipped |
+| `full-run-zap-baseline-staging.png` | Stage 13 against staging: 0 high, 0 medium, 3 low, 5 informational |
+| `full-run-stage-14-approval.png` | Stage 14 waiting for a developer to promote the build |
+| `full-run-build-history-and-trends.png` | Builds #1–#6 failing on the problems below, #7 green; test, coverage and scan trends |
+
+### What builds #1–#6 found
+
+Each failing build found a real problem, fixed in this pull request unless noted.
+
+| Build | Stopped at | Problem | Fix |
+|---|---|---|---|
+| #1 | 2. Secrets scan | gitleaks read the database URL `keycloak-db:5432/keycloak` in `identity/compose.yaml` as a key | Allowlist for JDBC URLs with no user or password; real credentials in a URL are still caught (checked) |
+| #2 | 6. Document API tests | Integration test needed Vault settings | Jack's open PR #47 (merged into the local copy only) |
+| #3 | 8. Dependency scan | PostgreSQL driver 42.7.11: CVE-2026-54291 (HIGH) | `docs-api` driver 42.7.12 |
+| #4 | 10. Image scan | docs-api image: two Spring Framework 6.2.19 CVEs with no Spring Boot 3 fix | `docs-api/.trivyignore.yaml`, same entries and reasons as the api's |
+| #5 | 12. End-to-end tests | Staging docs-api used production's database login and failed to start; the firewall blocked Grafana's dashboard queries; sign-ins hit the login rate limit | `DOCS_VAULT_DB_PATH` for staging; edge exception 1002; `EDGE_SENSITIVE_RATE=60r/m` for the test run only (as `edge/compose.yaml` allows) |
+| #6 | 12. End-to-end tests | After a failed test, Playwright's new worker reused a one-time code; the Platform folder was open to auditors because `apply-folder-permissions.sh` hadn't been run | Used codes are kept in a file; ran the script (a setup step) |
+
+Also found after build #7: Jenkins' trend charts were blocked by the firewall (edge exception
+1003). Right after a promotion, Jenkins sign-in fails for about 30 seconds because Java caches the
+old edge container's address; it recovers on its own.
+
+## Still to do
 
 | Evidence | Waiting on |
 |---|---|
-| A fully green `main` pipeline and the Jenkins test-trend page | Sabari: `git update-index --chmod=+x backend/mvnw` |
-| Stages 11–14: staging deploy, Playwright report, ZAP report, promotion | Sabari: the `mvnw` fix, the api trusting `edge/certs/rootCA.pem`, and `mysql` on `securehr-shared` |
-| Grafana dashboards with live events | The full stack running |
-| k6 results table | The full stack running (`perf/run.sh`) |
+| Jenkins building from GitHub, with a status check on pull requests | Jack: GitHub token in Vault, smee channel, branch protection on `main` |
+| TC-E2E-07 (unlinked GitHub login) | Manual test, needs the GitHub identity provider set up |
 
 ## Bugs these runs found, fixed in the same pull request
 
