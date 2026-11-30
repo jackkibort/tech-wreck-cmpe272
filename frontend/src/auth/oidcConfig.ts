@@ -44,3 +44,48 @@ export async function loadPortalConfig(
   }
   return (await response.json()) as PortalConfig;
 }
+
+/** Query parameters Keycloak adds to the callback; never carried back to the page. */
+const CALLBACK_PARAMS = [
+  'code',
+  'state',
+  'session_state',
+  'iss',
+  'error',
+  'error_description',
+  'error_uri',
+];
+
+/**
+ * The page the user is on, carried through the Keycloak round trip in `url_state`. Sign-in
+ * callback parameters are dropped, so retrying after a failed callback can't replay an old code.
+ */
+export function currentPath(
+  location: Pick<Location, 'pathname' | 'search' | 'hash'> = window.location,
+): string {
+  const params = new URLSearchParams(location.search);
+  CALLBACK_PARAMS.forEach((name) => {
+    params.delete(name);
+  });
+  const query = params.toString();
+  return location.pathname + (query ? `?${query}` : '') + location.hash;
+}
+
+/**
+ * Where to go after the sign-in callback. Only a path on this site is accepted ("/x", never
+ * "//host" or "/\host"), so a crafted url_state can't turn the callback into an open redirect.
+ * Control characters are refused too: browsers drop tabs and newlines, so "/\t/host" would
+ * become "//host".
+ */
+export function safeReturnPath(urlState: unknown): string {
+  if (
+    typeof urlState !== 'string' ||
+    !/^\/(?![/\\])/.test(urlState) ||
+    urlState.includes('\\') ||
+    // eslint-disable-next-line no-control-regex
+    /[\u0000-\u001f\u007f]/.test(urlState)
+  ) {
+    return '/';
+  }
+  return urlState;
+}

@@ -9,6 +9,7 @@ import { Loading } from '../shared/components/Loading';
 import { useApiResource } from '../shared/hooks/useApiResource';
 
 import { NoPortalAccess } from './NoPortalAccess';
+import { currentPath } from './oidcConfig';
 import { SessionContext, type Session } from './session';
 
 /**
@@ -24,7 +25,8 @@ export function SessionGate({ client, children }: { client: ApiClient; children:
   // Once the redirect starts, activeNavigator is set and needsSignIn turns false, so this runs once.
   useEffect(() => {
     if (needsSignIn) {
-      void auth.signinRedirect();
+      // Come back to this page after signing in (deep links, reloads).
+      void auth.signinRedirect({ url_state: currentPath() });
     }
   }, [needsSignIn, auth]);
 
@@ -33,7 +35,7 @@ export function SessionGate({ client, children }: { client: ApiClient; children:
       <main className="centered">
         <ErrorMessage
           error={new ApiError(0, `Sign-in failed: ${auth.error.message}`, null)}
-          onRetry={() => void auth.signinRedirect()}
+          onRetry={() => void auth.signinRedirect({ url_state: currentPath() })}
         />
       </main>
     );

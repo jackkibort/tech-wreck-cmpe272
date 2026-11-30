@@ -70,7 +70,7 @@ export function DocumentsPage() {
       {hr && <UploadForm onUploaded={reloadList} />}
 
       <label className="inline-label">
-        Category
+        Filter by type
         <select
           value={category}
           onChange={(event) => {

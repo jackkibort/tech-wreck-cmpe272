@@ -1,0 +1,7 @@
+$ ~/.cache/securehr-test/admin-check.sh
+https://auth.securehr.local/admin/master/console/                           404
+https://auth.securehr.local/admin/realms/securehr/users                     404
+https://auth.securehr.local/realms/master/protocol/openid-connect/token     404
+https://auth.securehr.local/realms/securehr/.well-known/openid-configuration 200
+
+[exit code 0] 2026-11-29 17:53 PST

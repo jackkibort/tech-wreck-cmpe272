@@ -88,8 +88,12 @@ Node.js 22 (only for frontend development).
       ([directory/README.md](directory/README.md)).
    3. Keycloak: start it and run `identity/scripts/configure-identity.sh`
       ([identity/README.md](identity/README.md)).
-4. **Database:** import and verify the dataset, create the database users and apply the
-   indexes: [database/README.md](database/README.md) (Sabari).
+4. **Databases:**
+   1. Employees: import and verify the dataset, create the database users and apply the
+      indexes: [database/README.md](database/README.md) (Sabari).
+   2. Documents: start `docs-db` and run `docs-api/scripts/bootstrap-db.sh`, which creates the
+      `docs_app` users and the staging database from the Vault passwords
+      ([docs-api/README.md](docs-api/README.md)).
 5. **CI credentials:** the stack includes Jenkins, which reads its GitHub and end-to-end
    credentials from Vault. Write them to `ci/secrets/` (git-ignored) with
    `ci/scripts/fetch-ci-secrets.sh`; see [ci/README.md](ci/README.md) (Samhitha).
@@ -99,7 +103,21 @@ Node.js 22 (only for frontend development).
    docker compose -p securehr-prod --env-file .env -f deploy/compose/compose.yaml up -d --build
    ```
 
-7. **Seed the demo documents:** `docs-api/scripts/seed-documents.sh`
+   Run it from a **new terminal**. Compose prefers variables exported in your shell over `.env`,
+   and the setup steps above export some: `VAULT_ADDR=http://127.0.0.1:8200` (the APIs would then
+   look for Vault inside their own container and fail to start) and, through
+   `set -a; source .env`, values from before you edited `.env` (for example an old Grafana client
+   secret, so Grafana sign-in fails with "Invalid client credentials").
+
+7. **Seed the demo documents.** The script's admin calls go straight to Keycloak, because the edge
+   keeps Keycloak administration off the public site:
+
+   ```bash
+   KEYCLOAK_ADMIN_URL=http://127.0.0.1:8081 docs-api/scripts/seed-documents.sh
+   ```
+
+   Port 8081 is published, on localhost only, by `identity/compose.dev.yaml`. The step 6 command
+   leaves it out, so for seeding add `-f identity/compose.dev.yaml` to that command first
    ([docs-api/README.md](docs-api/README.md)).
 8. **Open** <https://securehr.local> and sign in with a demo account.
 

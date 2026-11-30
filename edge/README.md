@@ -53,7 +53,7 @@ DNS, so the edge starts even when a service is not up yet (that route answers 50
 | Server header | Removed entirely |
 | Firewall | ModSecurity on, blocking, paranoia level 1, anomaly threshold 5 (CRS default) |
 | Allowed methods | GET, HEAD, POST, OPTIONS, DELETE (CRS default plus DELETE for the Document API) |
-| Rate limits (per IP) | API 20 r/s (burst 40); export, login posts, uploads 10 r/min (burst 5–10); web 50 r/s |
+| Rate limits (per IP) | API 20 r/s (burst 40, `EDGE_API_RATE`); export, login posts, uploads 10 r/min (burst 5–10, `EDGE_SENSITIVE_RATE`); web 50 r/s. Only test runs from one machine raise the two variables, never the demo. |
 | Body size | 1 MB default; 10 MB on `/api/documents` |
 | X-Forwarded-For | Overwritten with the client address, never appended (the edge is the first hop) |
 | X-Request-ID | Kept if it matches `[A-Za-z0-9._-]{8,64}`, otherwise generated |
@@ -61,6 +61,12 @@ DNS, so the edge starts even when a service is not up yet (that route answers 50
 Errors the edge produces itself on the portal host (403 firewall block, 413, 429, 503) use the
 APIs' JSON error format (`status`, `error`, `message`, `requestId`), so the UI handles them the
 same way. 429 responses carry `Retry-After`.
+
+## Keycloak administration
+
+The edge returns 404 for `/admin/` and `/realms/master/` on the auth hostnames, so the Keycloak
+admin console, admin API and master realm are never public. Use the local admin port
+(`identity/compose.dev.yaml`) or `docker compose exec keycloak` instead.
 
 ## Firewall rule exceptions
 

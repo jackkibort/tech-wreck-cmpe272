@@ -11,4 +11,4 @@ $ deploy/compose/reset-demo.sh
 Done. Now restore the demo documents (see /docs-api/README.md).
 correct password after reset: signed in, roles EMPLOYEE, GET /api/me 200
 
-[exit code 0] 2026-11-29 13:09 PST
+[exit code 0] 2026-11-29 17:55 PST

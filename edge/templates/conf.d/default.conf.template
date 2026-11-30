@@ -183,6 +183,12 @@ server {
     proxy_buffers 4 256k;
     proxy_busy_buffers_size 256k;
 
+    # Keycloak administration stays off the public edge: the admin console and API (/admin/) and
+    # the master realm, whose only users are Keycloak administrators. Operators reach them on the
+    # local admin port (identity/compose.dev.yaml) or with `docker compose exec keycloak`.
+    location ^~ /admin/ { return 404; }
+    location ^~ /realms/master/ { return 404; }
+
     # Login form posts (password and OTP steps): strict per-IP limit against password guessing.
     location ~ ^/realms/[^/]+/login-actions/ {
         limit_req zone=web burst=100 nodelay;
