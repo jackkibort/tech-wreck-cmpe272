@@ -413,6 +413,7 @@ kc PUT "/realms/securehr" "$(echo "$current_realm" | jq '.browserFlow = "secureh
 echo "Configured conditional OTP MFA flow: securehr-browser"
 
 # 8. Configure GitHub Identity Provider with mandatory directory account linking (Section 0.5)
+flows=$(kc GET "/realms/securehr/authentication/flows")
 if ! echo "$flows" | jq -e '.[] | select(.alias == "securehr-first-broker-login")' >/dev/null; then
   kc POST "/realms/securehr/authentication/flows/first%20broker%20login/copy" \
     '{"newName":"securehr-first-broker-login"}' >/dev/null
