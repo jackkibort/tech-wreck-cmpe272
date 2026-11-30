@@ -1,0 +1,287 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DocumentService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">securehr-docs</a> &gt; <a href="index.source.html" class="el_package">edu.sjsu.securehr.docs.service</a> &gt; <span class="el_source">DocumentService.java</span></div><h1>DocumentService.java</h1><pre class="source lang-java linenums">package edu.sjsu.securehr.docs.service;
+
+import edu.sjsu.securehr.docs.audit.AuditEventType;
+import edu.sjsu.securehr.docs.audit.AuditOutcome;
+import edu.sjsu.securehr.docs.audit.AuditTrail;
+import edu.sjsu.securehr.docs.domain.DocumentCategory;
+import edu.sjsu.securehr.docs.domain.DocumentEntity;
+import edu.sjsu.securehr.docs.dto.DocumentMetadataResponse;
+import edu.sjsu.securehr.docs.dto.PageResponse;
+import edu.sjsu.securehr.docs.exception.BadRequestException;
+import edu.sjsu.securehr.docs.exception.ResourceAccessDeniedException;
+import edu.sjsu.securehr.docs.exception.ResourceNotFoundException;
+import edu.sjsu.securehr.docs.repository.DocumentRepository;
+import edu.sjsu.securehr.docs.security.CurrentUser;
+import edu.sjsu.securehr.docs.security.Role;
+import edu.sjsu.securehr.docs.storage.DocumentStorage;
+import edu.sjsu.securehr.docs.storage.StoredFile;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.core.io.Resource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+/** Enforces document access policies, file validation, storage persistence, and audit logging. */
+@Service
+public class DocumentService {
+
+  private static final long MAX_FILE_BYTES = 10L * 1024L * 1024L;
+  private static final int MAX_PAGE_SIZE = 100;
+
+<span class="fc" id="L40">  private static final Map&lt;String, String&gt; EXTENSION_TO_MIME =</span>
+<span class="fc" id="L41">      Map.of(</span>
+          &quot;.pdf&quot;, MediaType.APPLICATION_PDF_VALUE,
+          &quot;.png&quot;, MediaType.IMAGE_PNG_VALUE,
+          &quot;.jpg&quot;, MediaType.IMAGE_JPEG_VALUE,
+          &quot;.jpeg&quot;, MediaType.IMAGE_JPEG_VALUE);
+
+  private final DocumentRepository repository;
+  private final DocumentStorage storage;
+  private final AuditTrail auditTrail;
+  private final Clock clock;
+
+  /** Constructs the document service. */
+  public DocumentService(
+<span class="fc" id="L54">      DocumentRepository repository, DocumentStorage storage, AuditTrail auditTrail, Clock clock) {</span>
+<span class="fc" id="L55">    this.repository = repository;</span>
+<span class="fc" id="L56">    this.storage = storage;</span>
+<span class="fc" id="L57">    this.auditTrail = auditTrail;</span>
+<span class="fc" id="L58">    this.clock = clock;</span>
+<span class="fc" id="L59">  }</span>
+
+  /** Lists document metadata visible to the authenticated caller. */
+  @Transactional(readOnly = true)
+  public PageResponse&lt;DocumentMetadataResponse&gt; listDocuments(
+      CurrentUser caller, DocumentCategory category, Integer ownerEmpNo, int page, int size) {
+<span class="pc bpc" id="L65" title="3 of 6 branches missed.">    if (page &lt; 0 || size &lt; 1 || size &gt; MAX_PAGE_SIZE) {</span>
+<span class="nc" id="L66">      throw new BadRequestException(&quot;Page must be &gt;= 0 and size must be between 1 and 100.&quot;);</span>
+    }
+<span class="pc bpc" id="L68" title="3 of 4 branches missed.">    if (ownerEmpNo != null &amp;&amp; ownerEmpNo &lt; 1) {</span>
+<span class="nc" id="L69">      throw new BadRequestException(&quot;ownerEmpNo must be a positive integer.&quot;);</span>
+    }
+<span class="fc" id="L71">    PageRequest pageable = PageRequest.of(page, size);</span>
+    Page&lt;DocumentEntity&gt; results =
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        caller.hasRole(Role.HR_ADMIN)</span>
+<span class="fc" id="L74">            ? repository.findAllFiltered(category, ownerEmpNo, pageable)</span>
+<span class="fc" id="L75">            : repository.findVisibleFiltered(caller.empNo(), category, ownerEmpNo, pageable);</span>
+<span class="fc" id="L76">    return PageResponse.from(results.map(DocumentMetadataResponse::fromEntity));</span>
+  }
+
+  /** Validates, stores, persists, and audits a new document upload (HR_ADMIN only). */
+  @Transactional
+  public DocumentMetadataResponse uploadDocument(
+      CurrentUser caller,
+      MultipartFile file,
+      DocumentCategory category,
+      String title,
+      Integer ownerEmpNo) {
+<span class="fc" id="L87">    requireHrAdmin(caller, ownerEmpNo);</span>
+<span class="pc bpc" id="L88" title="2 of 4 branches missed.">    if (file == null || file.isEmpty()) {</span>
+<span class="nc" id="L89">      throw new BadRequestException(&quot;A non-empty file is required.&quot;);</span>
+    }
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">    if (file.getSize() &gt; MAX_FILE_BYTES) {</span>
+<span class="nc" id="L92">      throw new BadRequestException(&quot;Uploaded file exceeds the 10 MB limit.&quot;);</span>
+    }
+<span class="pc bpc" id="L94" title="1 of 2 branches missed.">    if (category == null) {</span>
+<span class="nc" id="L95">      throw new BadRequestException(&quot;Document category is required.&quot;);</span>
+    }
+<span class="fc" id="L97">    String cleanTitle = normalizeTitle(title);</span>
+<span class="fc" id="L98">    Integer normalizedOwner = normalizeOwner(category, ownerEmpNo);</span>
+<span class="fc" id="L99">    String safeFileName = sanitizeFileName(file.getOriginalFilename());</span>
+<span class="fc" id="L100">    String detectedMime = detectAndVerifyMimeType(safeFileName, file);</span>
+
+<span class="fc" id="L102">    UUID id = UUID.randomUUID();</span>
+    StoredFile stored;
+<span class="fc" id="L104">    try (InputStream stream = file.getInputStream()) {</span>
+<span class="fc" id="L105">      stored = storage.store(id, stream);</span>
+<span class="nc" id="L106">    } catch (IOException e) {</span>
+<span class="nc" id="L107">      throw new IllegalStateException(&quot;Failed to write document to storage.&quot;, e);</span>
+<span class="fc" id="L108">    }</span>
+
+    try {
+<span class="fc" id="L111">      DocumentEntity entity =</span>
+          new DocumentEntity(
+              id,
+              category,
+              cleanTitle,
+              normalizedOwner,
+              safeFileName,
+              detectedMime,
+<span class="fc" id="L119">              stored.size(),</span>
+<span class="fc" id="L120">              stored.storageKey(),</span>
+<span class="fc" id="L121">              stored.sha256(),</span>
+<span class="pc bpc" id="L122" title="1 of 2 branches missed.">              caller.username() == null ? &quot;unknown&quot; : caller.username(),</span>
+<span class="fc" id="L123">              Instant.now(clock));</span>
+<span class="fc" id="L124">      DocumentEntity saved = repository.save(entity);</span>
+<span class="fc" id="L125">      auditTrail.record(</span>
+<span class="fc" id="L126">          AuditEventType.DOC_UPLOAD, AuditOutcome.ALLOWED, caller, saved.getOwnerEmpNo());</span>
+<span class="fc" id="L127">      return DocumentMetadataResponse.fromEntity(saved);</span>
+<span class="nc" id="L128">    } catch (RuntimeException e) {</span>
+<span class="nc" id="L129">      deleteQuietly(stored.storageKey());</span>
+<span class="nc" id="L130">      throw e;</span>
+    }
+  }
+
+  /** Authorizes and retrieves a document's binary stream for download. */
+  @Transactional(readOnly = true)
+  public DocumentDownload downloadDocument(CurrentUser caller, UUID id) {
+<span class="fc" id="L137">    DocumentEntity entity =</span>
+        repository
+<span class="fc" id="L139">            .findById(id)</span>
+<span class="fc" id="L140">            .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Document not found.&quot;));</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">    if (!canRead(caller, entity)) {</span>
+<span class="fc" id="L142">      throw new ResourceAccessDeniedException(</span>
+<span class="fc" id="L143">          &quot;You are not allowed to access this document.&quot;, entity.getOwnerEmpNo());</span>
+    }
+<span class="fc" id="L145">    Resource resource = storage.load(entity.getStorageKey());</span>
+<span class="fc" id="L146">    auditTrail.record(</span>
+<span class="fc" id="L147">        AuditEventType.DOC_DOWNLOAD, AuditOutcome.ALLOWED, caller, entity.getOwnerEmpNo());</span>
+<span class="fc" id="L148">    return new DocumentDownload(</span>
+        resource,
+<span class="fc" id="L150">        MediaType.parseMediaType(entity.getContentType()),</span>
+<span class="fc" id="L151">        entity.getOriginalFileName(),</span>
+<span class="fc" id="L152">        entity.getFileSize());</span>
+  }
+
+  /** Deletes a document's metadata and stored blob (HR_ADMIN only). */
+  @Transactional
+  public void deleteDocument(CurrentUser caller, UUID id) {
+<span class="fc" id="L158">    DocumentEntity entity =</span>
+        repository
+<span class="fc" id="L160">            .findById(id)</span>
+<span class="pc" id="L161">            .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Document not found.&quot;));</span>
+<span class="fc" id="L162">    requireHrAdmin(caller, entity.getOwnerEmpNo());</span>
+<span class="fc" id="L163">    repository.delete(entity);</span>
+    try {
+<span class="fc" id="L165">      storage.delete(entity.getStorageKey());</span>
+<span class="nc" id="L166">    } catch (IOException e) {</span>
+<span class="nc" id="L167">      throw new IllegalStateException(&quot;Failed to remove document from storage.&quot;, e);</span>
+<span class="fc" id="L168">    }</span>
+<span class="fc" id="L169">    auditTrail.record(</span>
+<span class="fc" id="L170">        AuditEventType.DOC_DELETE, AuditOutcome.ALLOWED, caller, entity.getOwnerEmpNo());</span>
+<span class="fc" id="L171">  }</span>
+
+  private static boolean canRead(CurrentUser caller, DocumentEntity entity) {
+<span class="pc bpc" id="L174" title="1 of 2 branches missed.">    if (caller.hasRole(Role.HR_ADMIN)) {</span>
+<span class="nc" id="L175">      return true;</span>
+    }
+<span class="pc bpc" id="L177" title="1 of 2 branches missed.">    if (entity.getCategory() == DocumentCategory.POLICY) {</span>
+<span class="nc bnc" id="L178" title="All 4 branches missed.">      return caller.hasRole(Role.EMPLOYEE) || caller.hasRole(Role.MANAGER);</span>
+    }
+<span class="pc bpc" id="L180" title="1 of 4 branches missed.">    return entity.getOwnerEmpNo() != null &amp;&amp; caller.isEmployee(entity.getOwnerEmpNo());</span>
+  }
+
+  private static void requireHrAdmin(CurrentUser caller, Integer targetEmpNo) {
+<span class="fc bfc" id="L184" title="All 2 branches covered.">    if (!caller.hasRole(Role.HR_ADMIN)) {</span>
+<span class="fc" id="L185">      throw new ResourceAccessDeniedException(&quot;Only HR Admins may modify documents.&quot;, targetEmpNo);</span>
+    }
+<span class="fc" id="L187">  }</span>
+
+  private static String normalizeTitle(String title) {
+<span class="pc bpc" id="L190" title="2 of 4 branches missed.">    if (title == null || title.trim().isEmpty()) {</span>
+<span class="nc" id="L191">      throw new BadRequestException(&quot;Document title is required.&quot;);</span>
+    }
+<span class="fc" id="L193">    String trimmed = title.trim();</span>
+<span class="pc bpc" id="L194" title="1 of 2 branches missed.">    if (trimmed.length() &gt; 200) {</span>
+<span class="nc" id="L195">      throw new BadRequestException(&quot;Document title must not exceed 200 characters.&quot;);</span>
+    }
+<span class="fc" id="L197">    return trimmed;</span>
+  }
+
+  private static Integer normalizeOwner(DocumentCategory category, Integer ownerEmpNo) {
+<span class="fc bfc" id="L201" title="All 2 branches covered.">    if (category == DocumentCategory.POLICY) {</span>
+<span class="pc bpc" id="L202" title="1 of 2 branches missed.">      if (ownerEmpNo != null) {</span>
+<span class="nc" id="L203">        throw new BadRequestException(&quot;POLICY documents must not specify ownerEmpNo.&quot;);</span>
+      }
+<span class="fc" id="L205">      return null;</span>
+    }
+<span class="pc bpc" id="L207" title="1 of 4 branches missed.">    if (ownerEmpNo == null || ownerEmpNo &lt; 1) {</span>
+<span class="fc" id="L208">      throw new BadRequestException(</span>
+          &quot;PAYSLIP and REVIEW documents require a valid positive ownerEmpNo.&quot;);
+    }
+<span class="fc" id="L211">    return ownerEmpNo;</span>
+  }
+
+  private static String sanitizeFileName(String rawName) {
+<span class="pc bpc" id="L215" title="2 of 4 branches missed.">    if (rawName == null || rawName.isBlank()) {</span>
+<span class="nc" id="L216">      throw new BadRequestException(&quot;Uploaded file must include a filename.&quot;);</span>
+    }
+<span class="fc" id="L218">    String baseName = Path.of(rawName).getFileName().toString().trim();</span>
+<span class="fc" id="L219">    String cleaned = baseName.replaceAll(&quot;[\\r\\n\&quot;\\\\]&quot;, &quot;_&quot;);</span>
+<span class="pc bpc" id="L220" title="2 of 4 branches missed.">    if (cleaned.isEmpty() || cleaned.startsWith(&quot;.&quot;)) {</span>
+<span class="nc" id="L221">      throw new BadRequestException(&quot;Invalid filename.&quot;);</span>
+    }
+<span class="pc bpc" id="L223" title="1 of 2 branches missed.">    return cleaned.length() &gt; 255 ? cleaned.substring(0, 255) : cleaned;</span>
+  }
+
+  private static String detectAndVerifyMimeType(String safeFileName, MultipartFile file) {
+<span class="fc" id="L227">    int dot = safeFileName.lastIndexOf('.');</span>
+<span class="pc bpc" id="L228" title="1 of 2 branches missed.">    if (dot &lt; 0) {</span>
+<span class="nc" id="L229">      throw new BadRequestException(&quot;Only PDF, PNG, and JPEG files are supported.&quot;);</span>
+    }
+<span class="fc" id="L231">    String ext = safeFileName.substring(dot).toLowerCase();</span>
+<span class="fc" id="L232">    String expectedMime = EXTENSION_TO_MIME.get(ext);</span>
+<span class="pc bpc" id="L233" title="1 of 2 branches missed.">    if (expectedMime == null) {</span>
+<span class="nc" id="L234">      throw new BadRequestException(&quot;Only PDF, PNG, and JPEG files are supported.&quot;);</span>
+    }
+<span class="fc" id="L236">    byte[] header = readHeaderBytes(file, 8);</span>
+<span class="fc bfc" id="L237" title="All 2 branches covered.">    if (!matchesMagicBytes(expectedMime, header)) {</span>
+<span class="fc" id="L238">      throw new BadRequestException(&quot;File contents do not match the declared file extension.&quot;);</span>
+    }
+<span class="fc" id="L240">    return expectedMime;</span>
+  }
+
+  private static byte[] readHeaderBytes(MultipartFile file, int count) {
+<span class="fc" id="L244">    try (InputStream in = file.getInputStream()) {</span>
+<span class="fc" id="L245">      return in.readNBytes(count);</span>
+<span class="nc" id="L246">    } catch (IOException e) {</span>
+<span class="nc" id="L247">      throw new BadRequestException(&quot;Unable to read uploaded file.&quot;);</span>
+    }
+  }
+
+  private static boolean matchesMagicBytes(String expectedMime, byte[] header) {
+<span class="pc bpc" id="L252" title="3 of 4 branches missed.">    return switch (expectedMime) {</span>
+      case MediaType.APPLICATION_PDF_VALUE -&gt;
+<span class="pc bpc" id="L254" title="5 of 12 branches missed.">          header.length &gt;= 5</span>
+              &amp;&amp; header[0] == '%'
+              &amp;&amp; header[1] == 'P'
+              &amp;&amp; header[2] == 'D'
+              &amp;&amp; header[3] == 'F'
+              &amp;&amp; header[4] == '-';
+      case MediaType.IMAGE_PNG_VALUE -&gt;
+<span class="nc bnc" id="L261" title="All 18 branches missed.">          header.length &gt;= 8</span>
+              &amp;&amp; (header[0] &amp; 0xFF) == 0x89
+              &amp;&amp; header[1] == 'P'
+              &amp;&amp; header[2] == 'N'
+              &amp;&amp; header[3] == 'G'
+              &amp;&amp; header[4] == 0x0D
+              &amp;&amp; header[5] == 0x0A
+              &amp;&amp; header[6] == 0x1A
+              &amp;&amp; header[7] == 0x0A;
+      case MediaType.IMAGE_JPEG_VALUE -&gt;
+<span class="nc bnc" id="L271" title="All 8 branches missed.">          header.length &gt;= 3</span>
+              &amp;&amp; (header[0] &amp; 0xFF) == 0xFF
+              &amp;&amp; (header[1] &amp; 0xFF) == 0xD8
+              &amp;&amp; (header[2] &amp; 0xFF) == 0xFF;
+<span class="nc" id="L275">      default -&gt; false;</span>
+    };
+  }
+
+  private void deleteQuietly(String storageKey) {
+    try {
+<span class="nc" id="L281">      storage.delete(storageKey);</span>
+<span class="nc" id="L282">    } catch (IOException ignored) {</span>
+      // Best-effort cleanup after database persistence failure.
+<span class="nc" id="L284">    }</span>
+<span class="nc" id="L285">  }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

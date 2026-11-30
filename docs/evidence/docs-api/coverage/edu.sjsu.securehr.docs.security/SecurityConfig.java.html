@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SecurityConfig.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">securehr-docs</a> &gt; <a href="index.source.html" class="el_package">edu.sjsu.securehr.docs.security</a> &gt; <span class="el_source">SecurityConfig.java</span></div><h1>SecurityConfig.java</h1><pre class="source lang-java linenums">package edu.sjsu.securehr.docs.security;
+
+import edu.sjsu.securehr.docs.audit.AuditEventType;
+import edu.sjsu.securehr.docs.audit.AuditOutcome;
+import edu.sjsu.securehr.docs.audit.AuditTrail;
+import edu.sjsu.securehr.docs.config.StorageProperties;
+import edu.sjsu.securehr.docs.exception.ApiErrorWriter;
+import edu.sjsu.securehr.docs.exception.ResourceAccessDeniedException;
+import jakarta.servlet.http.HttpServletRequest;
+import java.util.List;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtDecoders;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.jwt.SupplierJwtDecoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.web.method.support.HandlerMethodArgumentResolver;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+/** Configures OAuth2 resource server authentication, route authorization, and MVC resolvers. */
+@Configuration
+@EnableConfigurationProperties({SecurityProperties.class, StorageProperties.class})
+<span class="fc" id="L35">public class SecurityConfig implements WebMvcConfigurer {</span>
+
+<span class="fc" id="L37">  private static final String[] PORTAL_ROLES = {</span>
+<span class="fc" id="L38">    Role.EMPLOYEE.name(), Role.MANAGER.name(), Role.HR_ADMIN.name()</span>
+  };
+
+  @Override
+  public void addArgumentResolvers(List&lt;HandlerMethodArgumentResolver&gt; resolvers) {
+<span class="fc" id="L43">    resolvers.add(new CurrentUserArgumentResolver());</span>
+<span class="fc" id="L44">  }</span>
+
+  @Bean
+  SecurityFilterChain docsSecurity(
+      HttpSecurity http,
+      AuthenticationEntryPoint authenticationEntryPoint,
+      AccessDeniedHandler accessDeniedHandler)
+      throws Exception {
+<span class="fc" id="L52">    http.csrf(AbstractHttpConfigurer::disable)</span>
+<span class="fc" id="L53">        .sessionManagement(s -&gt; s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))</span>
+<span class="fc" id="L54">        .authorizeHttpRequests(auth -&gt;</span>
+<span class="fc" id="L55">            auth.requestMatchers(HttpMethod.GET, &quot;/api/documents/health&quot;)</span>
+<span class="fc" id="L56">                .permitAll()</span>
+<span class="fc" id="L57">                .requestMatchers(HttpMethod.GET, &quot;/api/documents&quot;, &quot;/api/documents/*/content&quot;)</span>
+<span class="fc" id="L58">                .hasAnyRole(PORTAL_ROLES)</span>
+<span class="fc" id="L59">                .requestMatchers(HttpMethod.POST, &quot;/api/documents&quot;)</span>
+<span class="fc" id="L60">                .hasRole(Role.HR_ADMIN.name())</span>
+<span class="fc" id="L61">                .requestMatchers(HttpMethod.DELETE, &quot;/api/documents/*&quot;)</span>
+<span class="fc" id="L62">                .hasRole(Role.HR_ADMIN.name())</span>
+<span class="fc" id="L63">                .anyRequest()</span>
+<span class="fc" id="L64">                .denyAll())</span>
+<span class="fc" id="L65">        .oauth2ResourceServer(oauth2 -&gt;</span>
+<span class="fc" id="L66">            oauth2</span>
+<span class="fc" id="L67">                .jwt(jwt -&gt; jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))</span>
+<span class="fc" id="L68">                .authenticationEntryPoint(authenticationEntryPoint))</span>
+<span class="fc" id="L69">        .exceptionHandling(e -&gt;</span>
+<span class="fc" id="L70">            e.authenticationEntryPoint(authenticationEntryPoint)</span>
+<span class="fc" id="L71">                .accessDeniedHandler(accessDeniedHandler));</span>
+<span class="fc" id="L72">    return http.build();</span>
+  }
+
+  @Bean
+  JwtDecoder jwtDecoder(SecurityProperties properties) {
+<span class="fc" id="L77">    return new SupplierJwtDecoder(() -&gt; {</span>
+<span class="nc" id="L78">      NimbusJwtDecoder decoder =</span>
+<span class="nc" id="L79">          (NimbusJwtDecoder) JwtDecoders.fromIssuerLocation(properties.issuerUri());</span>
+<span class="nc" id="L80">      decoder.setJwtValidator(TokenValidators.forDocs(properties));</span>
+<span class="nc" id="L81">      return decoder;</span>
+    });
+  }
+
+  @Bean
+  AuthenticationEntryPoint authenticationEntryPoint(ApiErrorWriter errorWriter) {
+<span class="fc" id="L87">    return (request, response, exception) -&gt;</span>
+<span class="fc" id="L88">        errorWriter.write(response, HttpStatus.UNAUTHORIZED, &quot;A valid access token is required.&quot;);</span>
+  }
+
+  @Bean
+  AccessDeniedHandler accessDeniedHandler(ApiErrorWriter errorWriter, AuditTrail auditTrail) {
+<span class="fc" id="L93">    return (request, response, exception) -&gt; {</span>
+      Integer target =
+<span class="pc bpc" id="L95" title="1 of 2 branches missed.">          exception instanceof ResourceAccessDeniedException denied</span>
+<span class="nc" id="L96">              ? denied.getTargetEmpNo()</span>
+<span class="fc" id="L97">              : null;</span>
+<span class="fc" id="L98">      auditTrail.record(</span>
+<span class="fc" id="L99">          AuditEventType.ACCESS_DENIED, AuditOutcome.DENIED, currentUser(request), target);</span>
+<span class="fc" id="L100">      errorWriter.write(</span>
+          response, HttpStatus.FORBIDDEN, &quot;You are not allowed to perform this action.&quot;);
+<span class="fc" id="L102">    };</span>
+  }
+
+  private static JwtAuthenticationConverter jwtAuthenticationConverter() {
+<span class="fc" id="L106">    JwtAuthenticationConverter converter = new JwtAuthenticationConverter();</span>
+<span class="fc" id="L107">    converter.setJwtGrantedAuthoritiesConverter(new RealmRoleConverter());</span>
+<span class="fc" id="L108">    converter.setPrincipalClaimName(CurrentUser.USERNAME_CLAIM);</span>
+<span class="fc" id="L109">    return converter;</span>
+  }
+
+  private static CurrentUser currentUser(HttpServletRequest request) {
+<span class="pc bpc" id="L113" title="1 of 2 branches missed.">    return request.getUserPrincipal() instanceof Authentication auth</span>
+<span class="pc bpc" id="L114" title="1 of 2 branches missed.">            &amp;&amp; auth.getPrincipal() instanceof Jwt jwt</span>
+<span class="fc" id="L115">        ? CurrentUser.fromToken(jwt)</span>
+<span class="nc" id="L116">        : null;</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

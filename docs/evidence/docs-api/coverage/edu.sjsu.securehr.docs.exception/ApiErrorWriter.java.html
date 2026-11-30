@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ApiErrorWriter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">securehr-docs</a> &gt; <a href="index.source.html" class="el_package">edu.sjsu.securehr.docs.exception</a> &gt; <span class="el_source">ApiErrorWriter.java</span></div><h1>ApiErrorWriter.java</h1><pre class="source lang-java linenums">package edu.sjsu.securehr.docs.exception;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import edu.sjsu.securehr.docs.web.RequestIdFilter;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+
+/** Writes standard ApiError responses directly inside security handlers. */
+@Component
+public class ApiErrorWriter {
+
+  private final ObjectMapper objectMapper;
+
+  /** Constructs the writer with Spring's ObjectMapper. */
+<span class="fc" id="L19">  public ApiErrorWriter(ObjectMapper objectMapper) {</span>
+<span class="fc" id="L20">    this.objectMapper = objectMapper;</span>
+<span class="fc" id="L21">  }</span>
+
+  /** Serializes an ApiError payload to the HTTP response. */
+  public void write(HttpServletResponse response, HttpStatus status, String message)
+      throws IOException {
+<span class="fc" id="L26">    response.setStatus(status.value());</span>
+<span class="fc" id="L27">    response.setContentType(MediaType.APPLICATION_JSON_VALUE);</span>
+<span class="fc" id="L28">    response.setCharacterEncoding(StandardCharsets.UTF_8.name());</span>
+<span class="fc" id="L29">    ApiError body = ApiError.of(status, message, RequestIdFilter.currentRequestId());</span>
+<span class="fc" id="L30">    objectMapper.writeValue(response.getWriter(), body);</span>
+<span class="fc" id="L31">  }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

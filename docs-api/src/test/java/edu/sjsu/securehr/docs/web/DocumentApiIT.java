@@ -32,7 +32,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-@SpringBootTest
+@SpringBootTest(properties = "spring.cloud.vault.enabled=false")
 @AutoConfigureMockMvc
 @Testcontainers
 @org.springframework.test.context.ActiveProfiles("test")
