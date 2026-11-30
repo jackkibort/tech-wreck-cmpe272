@@ -23,6 +23,8 @@ services:
       - mysql-data:/var/lib/mysql
     networks:
       - data
+      # Staging's api borrows production's mysql (Section 11.3).
+      - shared
     healthcheck:
       # Ping over TCP (TLS negotiated by default): the temporary server MySQL runs during
       # first-time initialization listens on the socket only, so this passes only once the
@@ -38,3 +40,5 @@ volumes:
 
 networks:
   data:
+  shared:
+    name: securehr-shared
