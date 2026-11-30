@@ -38,7 +38,8 @@ token=$(echo "$login_resp" | jq -r '.token')
 
 gql() {
   local query="$1"
-  local vars="${2:-{\}}"
+  local vars="{}"
+  [[ $# -ge 2 && -n "$2" ]] && vars="$2"
   curl -fsS -X POST "${LLDAP_URL}/api/graphql" \
     -H "Authorization: Bearer ${token}" \
     -H "Content-Type: application/json" \
