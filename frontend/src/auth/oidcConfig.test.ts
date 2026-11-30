@@ -59,6 +59,15 @@ describe('return to the requested page after sign-in', () => {
     );
   });
 
+  it('drops the sign-in callback parameters', () => {
+    expect(
+      currentPath({ pathname: '/', search: '?code=abc&state=xyz&session_state=s&iss=i', hash: '' }),
+    ).toBe('/');
+    expect(currentPath({ pathname: '/directory', search: '?q=smith&code=abc', hash: '' })).toBe(
+      '/directory?q=smith',
+    );
+  });
+
   it('accepts only paths on this site (no open redirect)', () => {
     expect(safeReturnPath('/employees/10012')).toBe('/employees/10012');
     expect(safeReturnPath(undefined)).toBe('/');
@@ -67,5 +76,7 @@ describe('return to the requested page after sign-in', () => {
     expect(safeReturnPath('/\\evil.example/')).toBe('/');
     expect(safeReturnPath('/a\\b')).toBe('/');
     expect(safeReturnPath('javascript:alert(1)')).toBe('/');
+    expect(safeReturnPath('/\t/evil.example/')).toBe('/');
+    expect(safeReturnPath('/\n/evil.example/')).toBe('/');
   });
 });
