@@ -62,6 +62,12 @@ Errors the edge produces itself on the portal host (403 firewall block, 413, 429
 APIs' JSON error format (`status`, `error`, `message`, `requestId`), so the UI handles them the
 same way. 429 responses carry `Retry-After`.
 
+## Keycloak administration
+
+The edge returns 404 for `/admin/` and `/realms/master/` on the auth hostnames, so the Keycloak
+admin console, admin API and master realm are never public. Use the local admin port
+(`identity/compose.dev.yaml`) or `docker compose exec keycloak` instead.
+
 ## Firewall rule exceptions
 
 | ID | Scope | Reason |
