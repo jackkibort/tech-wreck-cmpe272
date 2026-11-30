@@ -31,12 +31,32 @@ with the test case ID where there is one.
 | `main-stages-1-8-pass-stage-9-blocked-by-mvnw.png` | `main` passes stages 1–8 and stops at **stage 9 (Build images)**: `backend/mvnw` isn't executable in Git, so the API image can't build from a clean checkout |
 | `jenkins-branches.png` | The multibranch job with each branch's result |
 
+## Jenkins and Grafana sign-in through the edge (Nov 29, 2026)
+
+Checked on `main` at `c667d33` plus this pull request: Vault, LLDAP, Keycloak (seeded and
+configured with the team's scripts), the edge, Jenkins and Grafana, driven by Playwright in a
+container on the edge network as `demo.dev` (`securehr-devs`).
+
+| Check | Result |
+|---|---|
+| `https://ci.securehr.local` sends the browser to Keycloak, and the code exchange back in Jenkins works | Signed in as demo.dev. Jenkins now trusts `edge/certs/rootCA.pem` |
+| Build Now, approving an `input` step (as in stage 14), reading the console, deleting a job | All pass through the firewall. The build finishes `SUCCESS` after approval |
+| Grafana sign-in with the same Keycloak session | demo.dev signs in as Grafana server admin. Grafana now trusts the CA (`tls_client_ca`) |
+| Signing out of Jenkins | Opening Jenkins again shows the Keycloak sign-in form |
+| TC-AUTH-03 (`e2e/tests/01-auth.spec.ts`) | Passes |
+| Firewall blocks during these flows | 0 |
+
+The firewall does block requests whose body is pipeline code: creating a job by posting its XML,
+saving a pipeline script in a job's configure page, and that page's script check. This is
+expected: jobs come from configuration as code (`ci/jenkins/casc/jobs.yaml`) and pipelines from
+`ci/Jenkinsfile`, never from the web UI.
+
 ## Not yet captured
 
 | Evidence | Waiting on |
 |---|---|
 | A fully green `main` pipeline and the Jenkins test-trend page | Sabari: `git update-index --chmod=+x backend/mvnw` |
-| Stages 11–14: staging deploy, Playwright report, ZAP report, promotion | Arthi's root Compose file and edge, and Jack's Keycloak, LLDAP and Vault on `main` |
+| Stages 11–14: staging deploy, Playwright report, ZAP report, promotion | Sabari: the `mvnw` fix, the api trusting `edge/certs/rootCA.pem`, and `mysql` on `securehr-shared` |
 | Grafana dashboards with live events | The full stack running |
 | k6 results table | The full stack running (`perf/run.sh`) |
 

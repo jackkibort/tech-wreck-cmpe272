@@ -11,9 +11,27 @@ const KC = {
   error: '#input-error, #input-error-username, .kc-feedback-text, [id^="input-error"]',
 } as const;
 
-/** Current one-time code for an MFA user (Keycloak's default: SHA1, 6 digits, 30 seconds). */
-export function currentOtp(username: string): string {
-  return new TOTP({ secret: totpSecretFor(username), digits: 6, period: 30, algorithm: 'SHA1' }).generate();
+const OTP_PERIOD_SECONDS = 30;
+
+/** The 30-second window each MFA user last sent a code in (tests run one at a time, workers: 1). */
+const lastOtpWindow = new Map<string, number>();
+
+/**
+ * A one-time code for an MFA user (Keycloak's default: SHA1, 6 digits, 30 seconds) that hasn't
+ * been sent yet. Keycloak refuses a code that was already used, so when the previous sign-in of
+ * the same user used the current window's code, this waits for the next window.
+ */
+export async function freshOtp(username: string): Promise<string> {
+  const totp = new TOTP({ secret: totpSecretFor(username), digits: 6, period: OTP_PERIOD_SECONDS, algorithm: 'SHA1' });
+  let window = Math.floor(Date.now() / 1000 / OTP_PERIOD_SECONDS);
+  if (lastOtpWindow.get(username) === window) {
+    const nextWindowMs = (window + 1) * OTP_PERIOD_SECONDS * 1000;
+    // A little past the boundary, so the browser and Keycloak agree it's the new window.
+    await new Promise((resolve) => setTimeout(resolve, nextWindowMs - Date.now() + 500));
+    window += 1;
+  }
+  lastOtpWindow.set(username, window);
+  return totp.generate({ timestamp: window * OTP_PERIOD_SECONDS * 1000 });
 }
 
 /** Fills Keycloak's login form. The page must already be on Keycloak's sign-in screen. */
@@ -32,7 +50,7 @@ export async function signIn(page: Page, username: string, options: { mfa?: bool
   await submitCredentials(page, username, passwordFor(username));
   if (options.mfa) {
     await expect(page.locator(KC.otp)).toBeVisible();
-    await page.locator(KC.otp).fill(currentOtp(username));
+    await page.locator(KC.otp).fill(await freshOtp(username));
     await page.locator(KC.submit).click();
   }
 }

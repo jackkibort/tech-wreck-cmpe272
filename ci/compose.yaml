@@ -32,6 +32,8 @@ services:
       - jenkins-data:/var/jenkins_home
       # Host Docker engine, used to run the scanners and build images (Section 11.4 trade-off).
       - /var/run/docker.sock:/var/run/docker.sock
+      # The local certificate authority (edge/CERTIFICATES.md), for the HTTPS calls to Keycloak.
+      - ../edge/certs/rootCA.pem:/etc/ssl/certs/securehr-root-ca.pem:ro,z
     networks:
       - edge
       - app

@@ -33,7 +33,7 @@ test('TC-E2E-03 HR Admin uploads a payslip; that employee can download it', asyn
   await hr.getByLabel('Title').fill(title);
   await hr.getByLabel('Employee number').fill(String(demo.employee.empNo));
   await hr.getByRole('button', { name: 'Upload' }).click();
-  await expect(hr.getByRole('cell', { name: title })).toBeVisible();
+  await expect(hr.getByRole('cell', { name: title, exact: true })).toBeVisible();
   await hr.screenshot({ path: test.info().outputPath('hr-after-upload.png') });
   await hrContext.close();
 
