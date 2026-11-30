@@ -10,7 +10,7 @@ k6 tests for two of the plan's targets (Sections 2 and 13):
 
 | Path | Purpose |
 |---|---|
-| `scenarios/search.js` | G3: three search mixes (name prefix, department, plain paging) for 60 s; fails if any p95 ≥ 300 ms or any request isn't 200 |
+| `scenarios/search.js` | G3: three search mixes (name prefix, department, plain paging) at a steady 18 searches a second for 60 s; fails if any p95 ≥ 300 ms or any request isn't 200 |
 | `scenarios/burst.js` | TC-SEC-03: 200 requests a second for 15 s from one address; fails if no 429 is seen or any 5xx is |
 | `lib/auth.js` | Gets the access token once, in setup, so login time is never measured |
 | `lib/summary.js` | Writes `results/<test>.json` (raw k6 summary) and `results/<test>.md` (the table for the report) |
@@ -56,23 +56,39 @@ and lower the virtual users in `scenarios/search.js`.
 
 ## Results
 
-Each run prints a table and saves it to `results/`. Copy the two search tables into the table
-below for the report (Section 13.5): median and p95, firewall on vs. off.
+Official runs on Nov 30, 2026, on the full stack: the 300,024-employee dataset (imported and
+verified), Keycloak sign-in as demo.employee, and the edge with the firewall on and its default
+rate limits. One laptop ran the stack and k6.
 
-| Run | Scenario | Median (ms) | p95 (ms) | G3 (< 300 ms) |
-|---|---|---|---|---|
-| Through the edge (firewall on) | name | — | — | — |
-| | department | — | — | — |
-| | directory | — | — | — |
-| Direct to the API (no firewall) | name | — | — | — |
-| | department | — | — | — |
-| | directory | — | — | — |
+| Run | Scenario | Requests | Median (ms) | p95 (ms) | G3 (< 300 ms) |
+|---|---|---|---|---|---|
+| Through the edge (firewall on) | name | 480 | 10.9 | 39.7 | pass |
+| | department | 481 | 14.6 | 29.8 | pass |
+| | directory | 121 | 9.9 | 13.1 | pass |
+| Direct to the API (no firewall) | name | 480 | 9.8 | 37.0 | pass |
+| | department | 481 | 14.5 | 31.5 | pass |
+| | directory | 121 | 7.5 | 12.5 | pass |
 
-**Burst (TC-SEC-03):** to be filled in from `results/burst.md` (429 count; 5xx must be 0).
+Every response was a 200 (1,082 of 1,082 checks in each run). The edge, with TLS and the firewall,
+adds about 1 to 3 ms.
 
-**Not filled in yet:** the official runs need the full stack (Keycloak, edge, API, dataset). For
-reference, Sabari's local run straight to the API on the full dataset is recorded in
-`backend/README.md`.
+**Burst (TC-SEC-03):** pass. 3,000 requests in 15 s from one address; 2,660 got 429 and none got a
+5xx (`results/burst.md`).
+
+Raw k6 summaries and tables are in `results/`.
+
+### What the first official run changed
+
+- **Steady load instead of back-to-back users.** The first version ran 12 users with no pause, about
+  2,400 requests a second from one address, so 91% of requests got 429 from the edge's rate limit
+  and the timings mostly measured rejections. A steady 18 searches a second stays under the
+  default per-IP limit (20 a second), so the test measures search with the real firewall and rate
+  limit on, and nothing has to be raised.
+- **Sign-in uses the portal's address for the direct run too.** The direct run used
+  `http://api:8080/` as the sign-in redirect, which Keycloak rejects for the portal client.
+- **The access token is no longer saved.** The raw summary included what `setup()` returned, the
+  access token; `lib/summary.js` now leaves it out.
+- **The burst runs for 15 s as documented.** `run.sh` passed a 60 s default to every test.
 
 ## How the scripts were tested
 

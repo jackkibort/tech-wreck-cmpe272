@@ -9,6 +9,8 @@ import { accessToken } from '../lib/auth.js';
 import { summaryWriter } from '../lib/summary.js';
 
 const BASE_URL = __ENV.BASE_URL || 'https://securehr.local';
+// Where to sign in (the portal), separate from where to send searches.
+const PORTAL_URL = __ENV.PORTAL_URL || 'https://securehr.local';
 const ISSUER = __ENV.KEYCLOAK_ISSUER_URI || 'https://auth.securehr.local/realms/securehr';
 const DURATION = __ENV.DURATION || '60s';
 
@@ -17,12 +19,20 @@ const NAMES = ['Fac', 'Sim', 'Bam', 'Kob', 'Mal', 'Pre', 'Zie', 'Kal', 'Pea', 'G
 const DEPTS = ['d001', 'd002', 'd003', 'd004', 'd005', 'd006', 'd007', 'd008', 'd009'];
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
+/** A scenario that starts `rate` searches a second for the whole run, however long each takes. */
+function steady(rate, exec) {
+  return { executor: 'constant-arrival-rate', rate, timeUnit: '1s', duration: DURATION, preAllocatedVUs: 4, maxVUs: 20, exec };
+}
+
 export const options = {
   // The edge certificate comes from the local mkcert authority; run.sh makes k6 trust it.
+  // A steady arrival rate, not users firing back to back: 18 searches a second in total, under the
+  // edge's default per-IP limit (20 a second, Section 8.4), so this measures response time with the
+  // real firewall and rate limit on. Back-to-back users from one address would mostly measure 429s.
   scenarios: {
-    name: { executor: 'constant-vus', vus: 5, duration: DURATION, exec: 'byName' },
-    department: { executor: 'constant-vus', vus: 5, duration: DURATION, exec: 'byDepartment' },
-    directory: { executor: 'constant-vus', vus: 2, duration: DURATION, exec: 'defaultView' },
+    name: steady(8, 'byName'),
+    department: steady(8, 'byDepartment'),
+    directory: steady(2, 'defaultView'),
   },
   thresholds: {
     'http_req_duration{scenario:name}': ['p(95)<300'],
@@ -36,7 +46,9 @@ export const options = {
 };
 
 export function setup() {
-  return { token: accessToken(BASE_URL, ISSUER) };
+  // Sign in through the portal's address even for the direct run: Keycloak accepts only the
+  // portal's redirect address for this client.
+  return { token: accessToken(PORTAL_URL, ISSUER) };
 }
 
 function search(data, query) {
