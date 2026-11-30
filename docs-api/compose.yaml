@@ -69,7 +69,7 @@ services:
         required: false
     volumes:
       - docs-files:/var/lib/securehr/docs
-      - ../edge/certs/rootCA.pem:/etc/ssl/certs/securehr-root-ca.pem:ro
+      - ../edge/certs/rootCA.pem:/etc/ssl/certs/securehr-root-ca.pem:ro,z
     networks:
       - edge
       - app

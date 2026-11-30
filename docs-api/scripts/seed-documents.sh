@@ -3,14 +3,22 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
-if [[ -f .env ]]; then
+_caller_vault_addr="${VAULT_ADDR:-}"
+ENV_FILE="${ENV_FILE:-.env}"
+if [[ -f "${ENV_FILE}" ]]; then
   set -a
-  source .env
+  source "${ENV_FILE}"
   set +a
+fi
+if [[ -n "${_caller_vault_addr}" ]]; then
+  VAULT_ADDR="${_caller_vault_addr}"
+elif [[ "${VAULT_ADDR:-}" == "http://vault:8200" ]]; then
+  VAULT_ADDR="http://127.0.0.1:8200"
 fi
 
 EDGE_URL="${EDGE_URL:-https://securehr.local}"
 KEYCLOAK_URL="${KEYCLOAK_URL:-https://auth.securehr.local}"
+KEYCLOAK_ADMIN_URL="${KEYCLOAK_ADMIN_URL:-${KEYCLOAK_URL}}"
 REALM="${KEYCLOAK_REALM:-securehr}"
 CLIENT_ID="${PORTAL_CLIENT_ID:-securehr-portal}"
 VAULT_ADDR="${VAULT_ADDR:-http://127.0.0.1:8200}"
@@ -20,6 +28,10 @@ HRADMIN_USER="${HRADMIN_USER:-demo.hradmin}"
 CURL_TLS_ARGS=(-k)
 if [[ -f edge/certs/rootCA.pem ]]; then
   CURL_TLS_ARGS=(--cacert edge/certs/rootCA.pem)
+fi
+if [[ -n "${CURL_EXTRA_ARGS:-}" ]]; then
+  read -r -a _extra_curl_args <<< "${CURL_EXTRA_ARGS}"
+  CURL_TLS_ARGS+=("${_extra_curl_args[@]}")
 fi
 
 if [[ -z "${HRADMIN_PASSWORD:-}" ]]; then
@@ -43,7 +55,7 @@ fi
 : "${KEYCLOAK_ADMIN_PASSWORD:?KEYCLOAK_ADMIN_PASSWORD must be set in .env}"
 
 ADMIN_TOKEN="$(
-  curl -fsS "${CURL_TLS_ARGS[@]}" -X POST "${KEYCLOAK_URL%/}/realms/master/protocol/openid-connect/token" \
+  curl -fsS "${CURL_TLS_ARGS[@]}" -X POST "${KEYCLOAK_ADMIN_URL%/}/realms/master/protocol/openid-connect/token" \
     -d "client_id=admin-cli" \
     -d "grant_type=password" \
     -d "username=${KEYCLOAK_ADMIN_USERNAME}" \
@@ -53,7 +65,7 @@ ADMIN_TOKEN="$(
 
 CLIENT_JSON="$(
   curl -fsS "${CURL_TLS_ARGS[@]}" -H "Authorization: Bearer ${ADMIN_TOKEN}" \
-    "${KEYCLOAK_URL%/}/admin/realms/${REALM}/clients?clientId=${CLIENT_ID}" \
+    "${KEYCLOAK_ADMIN_URL%/}/admin/realms/${REALM}/clients?clientId=${CLIENT_ID}" \
     | jq '.[0]'
 )"
 CLIENT_UUID="$(echo "${CLIENT_JSON}" | jq -r '.id')"
@@ -65,7 +77,7 @@ restore_client() {
       -H "Authorization: Bearer ${ADMIN_TOKEN}" \
       -H "Content-Type: application/json" \
       -d "$(echo "${CLIENT_JSON}" | jq '.directAccessGrantsEnabled = false')" \
-      "${KEYCLOAK_URL%/}/admin/realms/${REALM}/clients/${CLIENT_UUID}" >/dev/null || true
+      "${KEYCLOAK_ADMIN_URL%/}/admin/realms/${REALM}/clients/${CLIENT_UUID}" >/dev/null || true
   fi
 }
 trap restore_client EXIT
@@ -75,7 +87,7 @@ if [[ "${ORIG_DIRECT_GRANTS}" != "true" ]]; then
     -H "Authorization: Bearer ${ADMIN_TOKEN}" \
     -H "Content-Type: application/json" \
     -d "$(echo "${CLIENT_JSON}" | jq '.directAccessGrantsEnabled = true')" \
-    "${KEYCLOAK_URL%/}/admin/realms/${REALM}/clients/${CLIENT_UUID}" >/dev/null
+    "${KEYCLOAK_ADMIN_URL%/}/admin/realms/${REALM}/clients/${CLIENT_UUID}" >/dev/null
 fi
 
 TOKEN="$(
