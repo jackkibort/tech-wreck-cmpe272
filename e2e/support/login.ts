@@ -1,3 +1,6 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { TOTP } from 'otpauth';
 import { passwordFor, totpSecretFor } from './env';
@@ -13,8 +16,20 @@ const KC = {
 
 const OTP_PERIOD_SECONDS = 30;
 
-/** The 30-second window each MFA user last sent a code in (tests run one at a time, workers: 1). */
-const lastOtpWindow = new Map<string, number>();
+/**
+ * The 30-second window each MFA user last sent a code in. Kept in a file, not in memory, because
+ * Playwright starts a new worker process after a failed test, and the next test must still know
+ * which code was used (tests run one at a time, workers: 1).
+ */
+const OTP_STATE_FILE = join(tmpdir(), 'securehr-e2e-otp-windows.json');
+
+function readOtpWindows(): Record<string, number> {
+  try {
+    return JSON.parse(readFileSync(OTP_STATE_FILE, 'utf8')) as Record<string, number>;
+  } catch {
+    return {};
+  }
+}
 
 /**
  * A one-time code for an MFA user (Keycloak's default: SHA1, 6 digits, 30 seconds) that hasn't
@@ -24,13 +39,14 @@ const lastOtpWindow = new Map<string, number>();
 export async function freshOtp(username: string): Promise<string> {
   const totp = new TOTP({ secret: totpSecretFor(username), digits: 6, period: OTP_PERIOD_SECONDS, algorithm: 'SHA1' });
   let window = Math.floor(Date.now() / 1000 / OTP_PERIOD_SECONDS);
-  if (lastOtpWindow.get(username) === window) {
+  const used = readOtpWindows();
+  if ((used[username] ?? -1) >= window) {
     const nextWindowMs = (window + 1) * OTP_PERIOD_SECONDS * 1000;
     // A little past the boundary, so the browser and Keycloak agree it's the new window.
     await new Promise((resolve) => setTimeout(resolve, nextWindowMs - Date.now() + 500));
     window += 1;
   }
-  lastOtpWindow.set(username, window);
+  writeFileSync(OTP_STATE_FILE, JSON.stringify({ ...used, [username]: window }));
   return totp.generate({ timestamp: window * OTP_PERIOD_SECONDS * 1000 });
 }
 
