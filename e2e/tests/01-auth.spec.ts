@@ -34,6 +34,8 @@ test('TC-AUTH-03 one login opens Jenkins and Grafana for a dev user', async ({ p
 test('TC-AUTH-04 signing out ends the session across apps', async ({ page }) => {
   await signInToPortal(page, demo.employee.username);
   await page.getByRole('button', { name: 'Sign out' }).click();
+  // Let the sign-out redirect through Keycloak finish before opening another page.
+  await expect(page.locator(KC.username)).toBeVisible();
 
   // Back on the portal, Keycloak asks for credentials again: the SSO session is gone.
   await page.goto('/');

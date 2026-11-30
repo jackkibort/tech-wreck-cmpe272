@@ -308,8 +308,10 @@ pipeline {
       steps {
         // Staging runs its own edge, ui, api and docs-api from the images just built and scanned
         // (project securehr-staging, port 8443); it shares the identity, secrets, data and log
-        // services with production (Section 11.3).
-        deployRuntime('securehr-staging', ['-f', 'edge/compose.staging.yaml'])
+        // services with production (Section 11.3). edge/compose.staging.yaml gives the edge its
+        // staging names and port; deploy/compose/compose.staging.yaml puts staging's api and
+        // docs-api on the securehr-shared network that production creates.
+        deployRuntime('securehr-staging', ['-f', 'edge/compose.staging.yaml', '-f', 'deploy/compose/compose.staging.yaml'])
         waitForHealthy(env.STAGING_URL)
       }
     }
@@ -471,20 +473,33 @@ def publishJavaResults(String folder, String label) {
  * runs is exactly what stages 9 and 10 built and scanned.
  */
 def deployRuntime(String project, List extraFiles) {
-  // Jenkins drives the host's Docker engine, so bind-mount paths must be host paths. The only one
-  // the runtime services use is the edge's mkcert folder, which is git-ignored and exists only in
-  // the host checkout; point it there. Every other file comes from the commit being built.
-  writeFile file: 'host-paths.override.yaml', text: """
-services:
-  edge:
-    volumes: !override
-      - ${env.SECUREHR_HOST_CHECKOUT}/edge/certs:/etc/nginx/certs:ro
-"""
-  def files = (['-f', env.ROOT_COMPOSE] + extraFiles + ['-f', 'host-paths.override.yaml']).join(' ')
+  def files = (['-f', env.ROOT_COMPOSE] + extraFiles).join(' ')
   def compose = "docker compose -p ${project} --env-file ${env.SECUREHR_ENV_FILE} ${files}"
   def available = sh(script: "${compose} config --services", returnStdout: true).trim().split('\n') as List
   def services = ['edge', 'ui', 'api', 'docs-api'].findAll { available.contains(it) }
-  sh "IMAGE_TAG=${env.IMAGE_TAG} ${compose} up -d --no-build --no-deps ${services.join(' ')}"
+
+  // Jenkins drives the host's Docker engine, so bind-mount paths must be host paths. The runtime
+  // services mount only the git-ignored mkcert files, which exist only in the host checkout: the
+  // edge mounts the whole folder, and the APIs mount the root CA to trust Keycloak's certificate.
+  // Point those at the host checkout; every other file comes from the commit being built.
+  def certs = "${env.SECUREHR_HOST_CHECKOUT}/edge/certs"
+  def override = 'services:\n'
+  if (services.contains('edge')) {
+    override += "  edge:\n    volumes: !override\n      - ${certs}:/etc/nginx/certs:ro\n"
+  }
+  ['api', 'docs-api'].findAll { services.contains(it) }.each { service ->
+    // Compose merges volumes by target, so this replaces only the CA mount.
+    def caTarget = sh(
+      script: "${compose} config ${service} | " +
+        'awk \'/source: .*\\/edge\\/certs\\/rootCA\\.pem$/ { found = 1; next } found && /target:/ { print $2; exit }\'',
+      returnStdout: true
+    ).trim()
+    if (caTarget) {
+      override += "  ${service}:\n    volumes:\n      - ${certs}/rootCA.pem:${caTarget}:ro\n"
+    }
+  }
+  writeFile file: 'host-paths.override.yaml', text: override
+  sh "IMAGE_TAG=${env.IMAGE_TAG} ${compose} -f host-paths.override.yaml up -d --no-build --no-deps ${services.join(' ')}"
 }
 
 /**

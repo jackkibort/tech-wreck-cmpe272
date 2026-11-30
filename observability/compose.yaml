@@ -49,6 +49,8 @@ services:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
+      # The local certificate authority (edge/CERTIFICATES.md), for the HTTPS calls to Keycloak.
+      - ../edge/certs/rootCA.pem:/etc/grafana/securehr-root-ca.pem:ro,z
     depends_on:
       loki:
         condition: service_started

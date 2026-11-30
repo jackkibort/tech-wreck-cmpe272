@@ -8,7 +8,8 @@ test('TC-E2E-01 employee searches the directory and opens own profile with salar
   await signInToPortal(page, demo.employee.username);
   await page.getByLabel('Name starts with').fill(demo.employee.lastName);
   await page.getByRole('button', { name: 'Search' }).click();
-  await page.getByRole('link', { name: new RegExp(`^${demo.employee.lastName},`) }).first().click();
+  // Several employees share the surname, so open demo.employee's own row by its emp_no.
+  await page.locator(`a[href$="/employees/${demo.employee.empNo}"]`).first().click();
 
   await expect(page).toHaveURL(new RegExp(`/employees/${demo.employee.empNo}$`));
   await expect(page.getByRole('heading', { name: 'Title history' })).toBeVisible();
