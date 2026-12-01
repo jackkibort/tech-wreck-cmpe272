@@ -111,6 +111,13 @@ not in the repository):
 | **Secrets are passed by name** (`-e NAME`) | Docker reads them from your shell, so they never appear in the process list or a file |
 | **No remote k6 libraries** | A test run never downloads code |
 
+### Design patterns (Section 12.4)
+
+| Pattern | Where |
+|---|---|
+| Factory function | `lib/summary.js`: `summaryWriter()` builds each scenario's `handleSummary`, so every test writes results the same way |
+| Open model (arrival rate) | `scenarios/search.js`: requests start at a fixed rate whether or not earlier ones finished, so slow responses can't hide by lowering the load |
+
 ## Versions
 
 | Component | Image |
