@@ -1,7 +1,6 @@
 # /secrets: HashiCorp Vault (owner: Jack)
 
-Vault stores all runtime credentials, OIDC client secrets, and the LDAP bind account so no
-secret ever appears in Git, Compose files, images, or logs (Section 0.7).
+Vault stores all runtime credentials, OIDC client secrets, and the LDAP bind account so no secret ever appears in Git, Compose files, images, or logs (Section 0.7).
 
 ## Contents
 
@@ -22,14 +21,20 @@ secret ever appears in Git, Compose files, images, or logs (Section 0.7).
 
 ## How to run
 
-    # 1. Start Vault (with dev override so the host script can reach 127.0.0.1:8200)
-    docker compose -p securehr-prod -f secrets/compose.yaml -f secrets/compose.dev.yaml up -d
+```bash
+docker compose -p securehr-prod -f secrets/compose.yaml -f secrets/compose.dev.yaml up -d
+VAULT_ADDR=http://127.0.0.1:8200 secrets/scripts/init-and-seed.sh
+```
 
-    # 2. Initialize, unseal, create AppRoles, and seed initial secret paths
-    VAULT_ADDR=http://127.0.0.1:8200 secrets/scripts/init-and-seed.sh
+After a container restart, re-run `secrets/scripts/init-and-seed.sh` to unseal Vault using the key stored in the git-ignored `secrets/.vault-init.json`.
 
-After a container restart, re-run `secrets/scripts/init-and-seed.sh` to unseal Vault using the
-key stored in the git-ignored `secrets/.vault-init.json`.
+## How to verify
+
+```bash
+VAULT_ADDR=http://127.0.0.1:8200 vault status
+```
+
+Confirm `Initialized: true`, `Sealed: false`, and `API_VAULT_ROLE_ID` / `DOCS_VAULT_ROLE_ID` in `.env` authenticate only to their own secret subtrees.
 
 ## Secret paths (Section 0.7)
 
@@ -45,3 +50,8 @@ key stored in the git-ignored `secrets/.vault-init.json`.
 | `secret/securehr/clients/grafana` | `client_secret` | Grafana OIDC config |
 | `secret/securehr/clients/github-idp` | `client_id`, `client_secret` | Keycloak GitHub broker |
 | `secret/securehr/ci` | `github_username`, `github_token`, `e2e_env` | `ci/scripts/fetch-ci-secrets.sh` |
+
+## Design decisions and patterns
+
+- **Least-privilege AppRole isolation:** Each API authenticates with its own `role_id` and `secret_id` and is restricted by HCL policy to its own KV v2 prefix (`docs/decisions/secrets-2026-11-22-vault-approle-least-privilege.md`).
+- **Fail-closed secret delivery:** Both Spring Boot services use `spring-cloud-starter-vault-config` with `fail-fast: true` and no fallback database credentials.

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TokenValidators.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">securehr-docs</a> &gt; <a href="index.source.html" class="el_package">edu.sjsu.securehr.docs.security</a> &gt; <span class="el_source">TokenValidators.java</span></div><h1>TokenValidators.java</h1><pre class="source lang-java linenums">package edu.sjsu.securehr.docs.security;
+
+import java.util.List;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtValidators;
+
+/** Validates JWT expiry, issuer, and audience for the Document API. */
+public final class TokenValidators {
+
+  private TokenValidators() {}
+
+  /** Builds the combined issuer and audience validator chain. */
+  public static OAuth2TokenValidator&lt;Jwt&gt; forDocs(SecurityProperties properties) {
+<span class="fc" id="L18">    return new DelegatingOAuth2TokenValidator&lt;&gt;(</span>
+<span class="fc" id="L19">        JwtValidators.createDefaultWithIssuer(properties.issuerUri()),</span>
+<span class="fc" id="L20">        audience(properties.audience()));</span>
+  }
+
+  private static OAuth2TokenValidator&lt;Jwt&gt; audience(String expected) {
+<span class="fc" id="L24">    OAuth2Error error =</span>
+        new OAuth2Error(&quot;invalid_token&quot;, &quot;The token is not intended for this API&quot;, null);
+<span class="fc" id="L26">    return jwt -&gt; {</span>
+<span class="fc" id="L27">      List&lt;String&gt; audiences = jwt.getAudience();</span>
+<span class="pc bpc" id="L28" title="1 of 4 branches missed.">      return audiences != null &amp;&amp; audiences.contains(expected)</span>
+<span class="fc" id="L29">          ? OAuth2TokenValidatorResult.success()</span>
+<span class="fc" id="L30">          : OAuth2TokenValidatorResult.failure(error);</span>
+    };
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
