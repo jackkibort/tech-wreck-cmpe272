@@ -121,11 +121,16 @@ Node.js 22 (only for frontend development).
    ([docs-api/README.md](docs-api/README.md)).
    Once `demo.hradmin` has set up MFA, also pass a current one-time code:
    `HRADMIN_OTP=<6 digits>` in front of the command.
-8. **Close the Platform dashboards to auditors (once):** in Grafana, as `demo.dev`, create an
-   Admin service account token, then run
-   `GRAFANA_TOKEN='<token>' observability/scripts/apply-folder-permissions.sh`
-   ([observability/README.md](observability/README.md)). Without it, auditors can also see the
-   Platform folder.
+8. **Grafana folder permissions (once):** sign in to <https://grafana.securehr.local> as a
+   `securehr-devs` user, create a service-account token with the Admin role
+   (Administration → Service accounts), then run:
+
+   ```bash
+   GRAFANA_TOKEN='<token>' observability/scripts/apply-folder-permissions.sh
+   ```
+
+   Without it, auditors can also open the Platform dashboards
+   ([observability/README.md](observability/README.md)) (Samhitha).
 9. **Open** <https://securehr.local> and sign in with a demo account.
 
 See [deploy/compose/README.md](deploy/compose/README.md) for the Compose layout.
