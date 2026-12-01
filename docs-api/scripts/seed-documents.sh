@@ -90,6 +90,14 @@ if [[ "${ORIG_DIRECT_GRANTS}" != "true" ]]; then
     "${KEYCLOAK_ADMIN_URL%/}/admin/realms/${REALM}/clients/${CLIENT_UUID}" >/dev/null
 fi
 
+# Once demo.hradmin has set up MFA, Keycloak also wants a current one-time code: pass it as
+# HRADMIN_OTP (the 6 digits from the authenticator app), for example
+#   HRADMIN_OTP=123456 docs-api/scripts/seed-documents.sh
+OTP_ARGS=()
+if [[ -n "${HRADMIN_OTP:-}" ]]; then
+  OTP_ARGS=(--data-urlencode "otp=${HRADMIN_OTP}")
+fi
+
 TOKEN="$(
   curl -fsS "${CURL_TLS_ARGS[@]}" -X POST "${KEYCLOAK_URL%/}/realms/${REALM}/protocol/openid-connect/token" \
     -H "Content-Type: application/x-www-form-urlencoded" \
@@ -97,13 +105,15 @@ TOKEN="$(
     --data-urlencode "client_id=${CLIENT_ID}" \
     --data-urlencode "username=${HRADMIN_USER}" \
     --data-urlencode "password=${HRADMIN_PASSWORD}" \
+    ${OTP_ARGS[@]+"${OTP_ARGS[@]}"} \
     | jq -r '.access_token'
 )"
 
 restore_client
 
 if [[ -z "${TOKEN}" || "${TOKEN}" == "null" ]]; then
-  echo "Failed to obtain access token for ${HRADMIN_USER}" >&2
+  echo "Failed to obtain access token for ${HRADMIN_USER}." >&2
+  echo "If ${HRADMIN_USER} has set up MFA, rerun with HRADMIN_OTP=<current 6-digit code>." >&2
   exit 1
 fi
 

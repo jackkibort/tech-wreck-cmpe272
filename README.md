@@ -119,6 +119,8 @@ Node.js 22 (only for frontend development).
    Port 8081 is published, on localhost only, by `identity/compose.dev.yaml`. The step 6 command
    leaves it out, so for seeding add `-f identity/compose.dev.yaml` to that command first
    ([docs-api/README.md](docs-api/README.md)).
+   Once `demo.hradmin` has set up MFA, also pass a current one-time code:
+   `HRADMIN_OTP=<6 digits>` in front of the command.
 8. **Grafana folder permissions (once):** sign in to <https://grafana.securehr.local> as a
    `securehr-devs` user, create a service-account token with the Admin role
    (Administration → Service accounts), then run:
@@ -164,8 +166,25 @@ Linked employee numbers are listed in [database/README.md](database/README.md).
 
 Every suite also runs in Jenkins on each pull request (see `/ci`).
 
-**Test evidence** (screenshots and reports of passing runs) is in [docs/evidence](docs/evidence),
-one folder per area. Decisions are logged in [docs/decisions](docs/decisions).
+### Results
+
+Latest full run (Jenkins build #7 on the full stack, Nov 30, 2026): **all 14 pipeline stages
+passed**, then promotion to production after a developer approved it.
+
+| Suite | Result |
+|---|---|
+| All automated tests in Jenkins (Java, frontend, Playwright) | 175 passed, 0 failed, 1 skipped (TC-E2E-07, manual) |
+| Playwright end-to-end against staging | 14 passed, 0 failed, 0 flaky |
+| Coverage | Employee API 94.8%, Document API 85.8% (gate 70%) |
+| Firewall payloads (TC-SEC-01) | 12 of 12 blocked |
+| OWASP ZAP baseline against staging | 0 high, 0 medium |
+| k6 search load through the edge | p95 under 40 ms for every search type (target 300 ms) |
+| k6 burst (TC-SEC-03) | 429 returned past the limit, 0 server errors |
+| Pipeline gates | Fake secret stopped at gitleaks (TC-PIPE-01); vulnerable dependency stopped at Trivy (TC-PIPE-02) |
+
+**Test evidence:** [docs/evidence/README.md](docs/evidence/README.md) maps every test case in the
+catalogue to its automated test and its screenshot. Decisions are logged in
+[docs/decisions](docs/decisions).
 
 ## Repository map
 

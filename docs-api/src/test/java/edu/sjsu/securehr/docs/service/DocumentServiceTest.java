@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -23,6 +24,7 @@ import edu.sjsu.securehr.docs.security.CurrentUser;
 import edu.sjsu.securehr.docs.security.Role;
 import edu.sjsu.securehr.docs.storage.DocumentStorage;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
@@ -34,6 +36,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.mock.web.MockMultipartFile;
@@ -101,6 +104,7 @@ class DocumentServiceTest {
         .isInstanceOf(BadRequestException.class);
   }
 
+  // TC-DOC-04: a non-HR upload is denied.
   @Test
   void uploadDocument_asNonAdmin_throwsAccessDenied() {
     CurrentUser employee = new CurrentUser("demo.employee", 10001, Set.of(Role.EMPLOYEE));
@@ -113,6 +117,50 @@ class DocumentServiceTest {
         .isInstanceOf(ResourceAccessDeniedException.class);
   }
 
+  // TC-DOC-05: a non-PDF file (checked above by magic bytes) or a file over 10 MB is rejected.
+  @Test
+  void tcDoc05_uploadOver10Mb_isRejected() {
+    CurrentUser admin = new CurrentUser("demo.hradmin", 110001, Set.of(Role.HR_ADMIN));
+    byte[] tooBig = new byte[10 * 1024 * 1024 + 1];
+    byte[] header = "%PDF-1.7\n".getBytes(StandardCharsets.UTF_8);
+    System.arraycopy(header, 0, tooBig, 0, header.length);
+    MockMultipartFile file = new MockMultipartFile("file", "big.pdf", "application/pdf", tooBig);
+
+    assertThatThrownBy(
+            () -> service.uploadDocument(admin, file, DocumentCategory.PAYSLIP, "Pay", 10001))
+        .isInstanceOf(BadRequestException.class)
+        .hasMessageContaining("10 MB");
+    verify(repository, never()).save(any(DocumentEntity.class));
+  }
+
+  // TC-DOC-06: the file on disk is named after the document ID, never the uploaded file name,
+  // so a name like "../../etc/passwd.pdf" can't choose where the file is written.
+  @Test
+  void tcDoc06_storedPathUsesDocumentId_notUploadedName() throws Exception {
+    CurrentUser admin = new CurrentUser("demo.hradmin", 110001, Set.of(Role.HR_ADMIN));
+    MockMultipartFile file =
+        new MockMultipartFile(
+            "file",
+            "../../etc/passwd.pdf",
+            "application/pdf",
+            "%PDF-1.7\nreview".getBytes(StandardCharsets.UTF_8));
+    when(repository.save(any(DocumentEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    service.uploadDocument(admin, file, DocumentCategory.REVIEW, "Review", 10001);
+
+    ArgumentCaptor<DocumentEntity> saved = ArgumentCaptor.forClass(DocumentEntity.class);
+    verify(repository).save(saved.capture());
+    DocumentEntity entity = saved.getValue();
+    assertThat(entity.getStorageKey()).isEqualTo(entity.getId().toString());
+    assertThat(entity.getStorageKey()).doesNotContain("passwd").doesNotContain("..");
+    assertThat(entity.getOriginalFileName()).isEqualTo("passwd.pdf");
+    try (var files = Files.list(tempDir)) {
+      assertThat(files.map(p -> p.getFileName().toString()).toList())
+          .containsExactly(entity.getStorageKey());
+    }
+  }
+
+  // TC-DOC-01 (owner downloads own payslip, audited) and TC-DOC-02 (another employee → denied).
   @Test
   void downloadDocument_enforcesOwnerAndRoleVisibility() throws Exception {
     UUID docId = UUID.randomUUID();

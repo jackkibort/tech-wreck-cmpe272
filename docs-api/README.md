@@ -47,6 +47,9 @@ KEYCLOAK_ADMIN_URL=http://127.0.0.1:8081 docs-api/scripts/seed-documents.sh
 
 The script fetches `demo.hradmin`'s password from Vault (or uses `HRADMIN_PASSWORD` if exported), authenticates against Keycloak, clears existing documents, and uploads sample PDFs.
 
+After `demo.hradmin` has set up MFA (its first portal sign-in), Keycloak also asks for a one-time
+code: add `HRADMIN_OTP=<current 6-digit code>` in front of the command.
+
 ## Running tests and lint gates
 
 ```bash
