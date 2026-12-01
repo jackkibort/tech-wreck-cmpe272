@@ -97,8 +97,11 @@ You need Docker with the Compose plugin. Run everything from the repository root
 # 1. Database: import and create users first (see /database/README.md).
 
 # 2. "api-migrate": apply the search indexes with the migrator user (one-shot, idempotent).
-#    The password is typed into your shell for this command only; it is never stored in .env.
-FLYWAY_PASSWORD='<securehr_migrator password>' \
+#    The password is read from Vault for this command only; it is never stored in .env.
+#    VAULT_TOKEN is an operator token (for example the root token in secrets/.vault-init.json).
+FLYWAY_PASSWORD="$(docker compose -p securehr-prod --env-file .env -f deploy/compose/compose.yaml \
+  exec -T -e VAULT_TOKEN="$VAULT_TOKEN" vault \
+  vault kv get -field=password secret/securehr/api/migrator)" \
   docker compose -p securehr-prod --env-file .env -f backend/compose.dev.yaml \
   --profile migrate run --rm api-migrate
 
@@ -113,6 +116,22 @@ reaches the API, at `https://securehr.local/api/`.
 - Runs as a non-root user (uid 10001).
 - Read-only root filesystem.
 - All Linux capabilities dropped, and `no-new-privileges` set.
+
+**Local CA:**
+- **What's mounted:** `backend/compose.yaml` mounts `edge/certs/rootCA.pem`
+  ([edge/CERTIFICATES.md](../edge/CERTIFICATES.md)). The image's `docker-entrypoint.sh` adds it to
+  a copy of the JVM trust store in `/tmp`, so the API can fetch Keycloak's signing keys from
+  `https://auth.securehr.local`.
+- **Fails loudly:** if the file is invalid, or missing (Docker then mounts an empty folder), the
+  container stops with an error that names the problem, instead of starting and answering 401 to
+  every request.
+- **No mount:** without it (tests, `perf-check`), the default trust store is used.
+
+**Staging:**
+- **What's shared:** `deploy/compose/compose.staging.yaml` puts staging's api on
+  `securehr-shared`, so it can borrow production's mysql and Vault (Section 11.3). The secret is
+  the same read-only `securehr_app` login.
+- **What's not:** production's api never joins that network.
 
 ## How to test
 

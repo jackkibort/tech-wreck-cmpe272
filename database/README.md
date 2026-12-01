@@ -33,8 +33,12 @@ uses Compose project `securehr-prod`. Override the project with `COMPOSE_PROJECT
 # 1. Start MySQL, import the dataset and verify it (about 5 minutes; ~170 MB download).
 database/scripts/import.sh            # add --force to drop and re-import
 
-# 2. Create the database users. With VAULT_ADDR and VAULT_TOKEN set, the app credentials
-#    go straight into Vault; otherwise the generated passwords are printed once.
+# 2. Create the database users, after Vault is seeded (secrets/scripts/init-and-seed.sh).
+#    Vault is the source of truth: the script reads both passwords from
+#    secret/securehr/api/db and secret/securehr/api/migrator and sets the MySQL users to
+#    match. It finds Vault through VAULT_TOKEN or secrets/.vault-init.json, at
+#    http://127.0.0.1:8200 (publish it with secrets/compose.dev.yaml). A missing secret is
+#    generated and written to Vault. Without Vault, generated passwords are printed once.
 database/scripts/bootstrap-users.sh
 
 # 3. Apply the search indexes (see /backend/README.md, "api-migrate").
@@ -54,7 +58,7 @@ files, which is how bind mounts look on Windows, so a mounted config file isn't 
 | `--tls-version=TLSv1.2,TLSv1.3` | No legacy protocols |
 | `--local-infile=OFF` | Removes the `LOAD DATA LOCAL` attack surface |
 | `--skip-name-resolve` | Grants use `%`; no reverse DNS lookups |
-| No host ports | Only reachable on the internal `data` network (Section 4.2) |
+| No host ports | Only reachable on internal networks: `data` (Section 4.2) and `securehr-shared`, which staging's api joins to borrow production's mysql (Section 11.3). Production's api stays off `securehr-shared` |
 
 TLS uses the certificates MySQL generates on first start, so the API connects with
 `sslMode=REQUIRED`. The connection is encrypted, but the server certificate isn't checked
@@ -66,7 +70,7 @@ trade-off is recorded in `/docs/decisions`.
 | User | Rights | Used by |
 |---|---|---|
 | `securehr_app` | `SELECT` on `employees.*`, `REQUIRE SSL` | The running `api` (credentials from Vault `secret/securehr/api/db`) |
-| `securehr_migrator` | `SELECT, ALTER, INDEX` on `employees.*`; all rights on `securehr_flyway.*`; `REQUIRE SSL` | The one-shot `api-migrate` step only |
+| `securehr_migrator` | `SELECT, ALTER, INDEX` on `employees.*`; all rights on `securehr_flyway.*`; `REQUIRE SSL` | The one-shot `api-migrate` step only (credentials from Vault `secret/securehr/api/migrator`) |
 
 - **Why Flyway history is in `securehr_flyway`:** the original `employees` database gains no
   tables, and the migrator never needs write access to employee data.
