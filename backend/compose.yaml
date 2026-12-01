@@ -6,24 +6,6 @@ services:
     build:
       context: .
     restart: unless-stopped
-    # Trusts the local certificate authority (edge/CERTIFICATES.md) so the API can fetch
-    # Keycloak's signing keys from https://auth.securehr.local. Same approach as docs-api.
-    entrypoint:
-      - /bin/sh
-      - -c
-      - |
-        TRUST_OPTS=""
-        if [ -f /etc/ssl/certs/securehr-root-ca.pem ]; then
-          cp "$$JAVA_HOME/lib/security/cacerts" /tmp/cacerts &&
-          chmod 644 /tmp/cacerts &&
-          keytool -importcert -noprompt -trustcacerts \
-            -alias securehr-root-ca \
-            -file /etc/ssl/certs/securehr-root-ca.pem \
-            -keystore /tmp/cacerts \
-            -storepass changeit >/dev/null &&
-          TRUST_OPTS="-Djavax.net.ssl.trustStore=/tmp/cacerts -Djavax.net.ssl.trustStorePassword=changeit"
-        fi
-        exec java $$TRUST_OPTS -XX:MaxRAMPercentage=75 org.springframework.boot.loader.launch.JarLauncher
     environment:
       # Section 0.9 names only. Database credentials come from Vault, never from here.
       KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI}
@@ -40,6 +22,9 @@ services:
         # Lets this file be used on its own when mysql runs in another project.
         required: false
     volumes:
+      # The local CA (edge/CERTIFICATES.md), so the API can fetch Keycloak's signing keys from
+      # https://auth.securehr.local. The image's entrypoint imports it and refuses to start if
+      # the import fails.
       - ../edge/certs/rootCA.pem:/etc/ssl/certs/securehr-root-ca.pem:ro,z
     networks:
       - edge
