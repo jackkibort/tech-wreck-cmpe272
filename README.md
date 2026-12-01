@@ -119,7 +119,17 @@ Node.js 22 (only for frontend development).
    Port 8081 is published, on localhost only, by `identity/compose.dev.yaml`. The step 6 command
    leaves it out, so for seeding add `-f identity/compose.dev.yaml` to that command first
    ([docs-api/README.md](docs-api/README.md)).
-8. **Open** <https://securehr.local> and sign in with a demo account.
+8. **Grafana folder permissions (once):** sign in to <https://grafana.securehr.local> as a
+   `securehr-devs` user, create a service-account token with the Admin role
+   (Administration → Service accounts), then run:
+
+   ```bash
+   GRAFANA_TOKEN='<token>' observability/scripts/apply-folder-permissions.sh
+   ```
+
+   Without it, auditors can also open the Platform dashboards
+   ([observability/README.md](observability/README.md)) (Samhitha).
+9. **Open** <https://securehr.local> and sign in with a demo account.
 
 See [deploy/compose/README.md](deploy/compose/README.md) for the Compose layout.
 

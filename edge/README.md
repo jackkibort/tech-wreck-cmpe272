@@ -74,6 +74,8 @@ admin console, admin API and master realm are never public. Use the local admin 
 |---|---|---|
 | 1000 | `ARGS:password*` on Keycloak `/realms/*/login-actions/` only | Strong passwords trip SQL injection rules and would block correct logins (and count toward lockout). Keycloak only binds the password against LDAP. Brute force is covered by rate limits and Keycloak lockout. |
 | 1001 | Outbound rule 953100 only, on `grafana.*` and `staging.grafana.*` | Grafana's own pages contain `SQLConnect`, which this PHP-leak rule flags; the outbound block cuts the page off mid-response so Grafana never loads. SecureHR runs no PHP. Every other rule still applies to Grafana. |
+| 1002 | LogQL text only (`queries[0–9].expr`) in `POST /api/ds/query` on `grafana.*` | LogQL pipes and arithmetic read as shell and SQL injection (932235, 942100), so dashboards showed no data. Grafana sends it read-only to Loki for signed-in users. Every other field and path is still inspected. Decision: `edge-2026-11-30-grafana-query-text-rule-exception.md` (Samhitha). |
+| 1003 | Content-type check (920420) only, for `POST /$stapler/bound/…` with `application/x-stapler-method-invocation` on `ci.*` | Jenkins' build-trend charts use this content type. The body is parsed as JSON and every other rule still inspects it. Decision: `edge-2026-11-30-jenkins-stapler-content-type.md` (Samhitha). |
 
 Add new exceptions only with a reason, as narrow as possible, and list them here.
 
