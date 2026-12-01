@@ -43,6 +43,44 @@ loki.source.docker "securehr" {
 // log_type comes from the JSON line when the service writes one (the two APIs: "audit" or
 // "app"). Lines that aren't JSON, or have no log_type, are "app".
 loki.process "log_type" {
+  // Keycloak writes its sign-in events as plain text, for example:
+  //   2026-11-30 22:40:11,500 WARN [org.keycloak.events] (...) type="LOGIN_ERROR", ...,
+  //   clientId="securehr-portal", ipAddress="192.168.65.1", error="invalid_user_credentials", ...,
+  //   username="demo.employee2"
+  // Each LOGIN and LOGIN_ERROR event becomes an audit line with the Section 11.1 fields
+  // (LOGIN_SUCCESS / LOGIN_FAILURE), so the login panels and the login-failure alert see them.
+  // Keycloak writes successful logins only when its success level is info (identity/compose.yaml).
+  stage.match {
+    selector = "{service=~\"keycloak|staging-keycloak\"} |~ \"\\\\[org\\\\.keycloak\\\\.events\\\\].* type=\\\"?LOGIN(_ERROR)?\\\"?,\""
+
+    stage.regex {
+      expression = "^(?P<kc_date>\\d{4}-\\d{2}-\\d{2}) (?P<kc_time>\\d{2}:\\d{2}:\\d{2}),(?P<kc_ms>\\d{3})"
+    }
+    stage.regex {
+      expression = " type=\"?(?P<kc_type>LOGIN(_ERROR)?)\"?,"
+    }
+    stage.regex {
+      expression = "clientId=\"(?P<kc_client>[^\"]*)\""
+    }
+    stage.regex {
+      expression = "ipAddress=\"(?P<kc_ip>[^\"]*)\""
+    }
+    stage.regex {
+      expression = "username=\"(?P<kc_user>[^\"]*)\""
+    }
+
+    // Keycloak logs in UTC (the container's zone). Quotes and backslashes are dropped from the
+    // copied values so the line stays valid JSON.
+    stage.template {
+      source   = "audit_line"
+      template = "{\"timestamp\":\"{{ .kc_date }}T{{ .kc_time }}.{{ .kc_ms }}Z\",\"service\":\"keycloak\",\"log_type\":\"audit\",\"event_type\":\"{{ if eq .kc_type \"LOGIN\" }}LOGIN_SUCCESS{{ else }}LOGIN_FAILURE{{ end }}\",\"actor_username\":\"{{ Replace (Replace .kc_user \"\\\\\" \"\" -1) \"\\\"\" \"\" -1 }}\",\"actor_emp_no\":null,\"actor_roles\":[],\"target_emp_no\":null,\"resource\":\"keycloak:{{ Replace .kc_client \"\\\"\" \"\" -1 }}\",\"outcome\":\"{{ if eq .kc_type \"LOGIN\" }}ALLOWED{{ else }}DENIED{{ end }}\",\"source_ip\":\"{{ .kc_ip }}\",\"request_id\":\"\"}"
+    }
+
+    stage.output {
+      source = "audit_line"
+    }
+  }
+
   stage.json {
     expressions = { log_type = "log_type" }
   }

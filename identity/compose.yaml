@@ -43,6 +43,9 @@ services:
       KC_PROXY_HEADERS: xforwarded
       KC_HTTP_ENABLED: "true"
       KC_HEALTH_ENABLED: "true"
+      # Log successful sign-ins too (Keycloak logs only failures by default), so Alloy can turn
+      # them into LOGIN_SUCCESS audit events (Section 11.1, observability/alloy/config.alloy).
+      KC_SPI_EVENTS_LISTENER_JBOSS_LOGGING_SUCCESS_LEVEL: info
     volumes:
       - ./realm:/opt/keycloak/data/import:ro,z
     depends_on:

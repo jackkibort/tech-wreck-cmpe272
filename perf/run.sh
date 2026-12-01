@@ -36,10 +36,11 @@ docker run --rm \
   -v "$ca_root/rootCA.pem:/certs/rootCA.pem:ro" \
   -e SSL_CERT_FILE=/certs/rootCA.pem \
   -e BASE_URL="$base" \
+  -e PORTAL_URL="https://${domain}" \
   -e TARGET_LABEL="$label" \
   -e KEYCLOAK_ISSUER_URI="${KEYCLOAK_ISSUER_URI:-https://auth.${domain}/realms/securehr}" \
   -e ACCESS_TOKEN \
   -e SECUREHR_USERNAME="${SECUREHR_USERNAME:-demo.employee}" \
   -e SECUREHR_PASSWORD \
-  -e DURATION="${DURATION:-60s}" \
+  -e DURATION \
   "$K6_IMAGE" run --summary-trend-stats "avg,med,p(95),p(99),max" "/perf/scenarios/$script"

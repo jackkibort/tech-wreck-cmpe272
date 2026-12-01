@@ -1,0 +1,20 @@
+# Accepted Trivy findings for the Document API image. Every entry says why it does not apply and
+# expires, so the decision is revisited. Same findings and reasoning as backend/.trivyignore.yaml.
+#
+# No Spring Boot 3.x release fixes these yet. Section 0.1 pins the latest Spring Boot 3.x, and
+# 3.5.16 / Spring Framework 6.2.19 are the latest open-source releases of that line.
+vulnerabilities:
+  - id: CVE-2026-47884
+    purls:
+      - pkg:maven/org.springframework/spring-webmvc@6.2.19
+    statement: >-
+      Requires XsltView rendering from a catch-all mapping. The Document API renders no views: its
+      one @RestController returns JSON or file content, and no view resolver or XSLT is configured.
+    expired_at: 2027-01-31
+  - id: CVE-2026-47890
+    purls:
+      - pkg:maven/org.springframework/spring-webmvc@6.2.19
+    statement: >-
+      Requires Server-Sent Events with view fragments. The Document API has no SSE endpoints and no
+      views.
+    expired_at: 2027-01-31

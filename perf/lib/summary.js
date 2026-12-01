@@ -38,7 +38,8 @@ export function summaryWriter(name, scenarios, title, counters = []) {
     ].join('\n');
     return {
       stdout: table + '\n',
-      [`/perf/results/${name}.json`]: JSON.stringify(data, null, 2),
+      // setup_data is what setup() returned: the access token. It never goes in a results file.
+      [`/perf/results/${name}.json`]: JSON.stringify({ ...data, setup_data: undefined }, null, 2),
       [`/perf/results/${name}.md`]: table,
     };
   };

@@ -2,7 +2,8 @@ spring:
   application:
     name: securehr-docs
   config:
-    import: optional:vault://secret/securehr/docs/db?prefix=securehr.db.
+    # Database login from Vault. Staging sets DOCS_VAULT_DB_PATH to secret/securehr/docs/db-staging.
+    import: optional:vault://${DOCS_VAULT_DB_PATH:secret/securehr/docs/db}?prefix=securehr.db.
   cloud:
     vault:
       uri: ${VAULT_ADDR:}

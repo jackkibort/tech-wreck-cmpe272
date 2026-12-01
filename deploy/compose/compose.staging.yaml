@@ -31,3 +31,5 @@ services:
     environment:
       # Staging's own database on production's docs-db (Section 0.8).
       DOCS_DB_NAME: securehr_docs_staging
+      # ... with its own login, docs_app_staging (secrets/README.md, docs/db-staging).
+      DOCS_VAULT_DB_PATH: secret/securehr/docs/db-staging

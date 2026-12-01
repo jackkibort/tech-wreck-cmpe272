@@ -14,3 +14,12 @@ paths = [
   # Test and coverage reports copied in as evidence (Section 13.5); generated HTML, not code.
   '''^docs/evidence/''',
 ]
+# Lines allowed anywhere. Matched against the whole line, so an entry can't hide a secret that
+# sits next to it.
+regexTarget = "line"
+regexes = [
+  # A JDBC URL with no user or password, such as jdbc:postgresql://keycloak-db:5432/keycloak:
+  # "keycloak-db:5432/keycloak" looks like a key to the generic rule. Credentials in these URLs
+  # (user:pass@ or ?password=) still don't match, so they're still reported.
+  '''^\s*[A-Z_]+:\s*jdbc:[a-z]+://[A-Za-z0-9.-]+(:[0-9]+)?/[A-Za-z0-9_]+\s*$''',
+]
