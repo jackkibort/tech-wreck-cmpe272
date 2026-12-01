@@ -39,7 +39,7 @@ evidence that it passed.
 | TC-API-10 | Search by name, department, title and hire date | `EmployeeSearchIT.java` | [backend](backend/README.md) |
 | TC-DOC-01 | Employee downloads own payslip → 200, audited | `DocumentServiceTest.downloadDocument_enforcesOwnerAndRoleVisibility`, `DocumentApiIT` | [docs-api](docs-api/README.md) |
 | TC-DOC-02 | Employee downloads another payslip → 403 | same tests as TC-DOC-01 | [docs-api](docs-api/README.md) |
-| TC-DOC-03 | Manager downloads an in-department review | Not implemented: reviews are visible to their owner and HR Admins only | See "Known gaps" |
+| TC-DOC-03 | Manager downloads an in-department review | Changed by design: reviews are visible to their owner and HR Admins only ([decision](../decisions/docs-api-2026-11-29-owner-and-hr-admin-access-policy.md)) | See "Known gaps" |
 | TC-DOC-04 | Non-HR upload → 403 | `DocumentServiceTest.uploadDocument_asNonAdmin_throwsAccessDenied` | [docs-api](docs-api/README.md) |
 | TC-DOC-05 | Non-PDF or file over 10 MB → rejected | `DocumentServiceTest.uploadPayslip_requiresOwnerEmpNo_andRejectsInvalidMagicBytes`, `tcDoc05_uploadOver10Mb_isRejected` | Jenkins test results |
 | TC-DOC-06 | Stored file path never uses the uploaded name | `DocumentServiceTest.tcDoc06_storedPathUsesDocumentId_notUploadedName` | Jenkins test results |
@@ -65,9 +65,11 @@ and [integration/e2e-suite-full-stack.png](integration/e2e-suite-full-stack.png)
 
 ## Known gaps
 
-- **TC-DOC-03:** managers can't open their team's performance reviews yet. The Document API
-  doesn't know departments, so it would need to ask the employees database (or the Employee API)
-  whether the review's owner is in the manager's department.
+- **TC-DOC-03:** changed by design on Nov 29
+  ([decision record](../decisions/docs-api-2026-11-29-owner-and-hr-admin-access-policy.md)):
+  the Document API decides access from the signed token alone, without calling the Employee API,
+  so managers can't open their team's reviews. Adding it means a call to the Employee API to
+  check the manager's department.
 - **TC-E2E-07:** manual, because GitHub blocks automated sign-in. It needs the GitHub identity
   provider set up in Keycloak.
 - **TC-DOC-05 (size) and TC-DOC-06** were added on Dec 1, after build #7; they pass locally and
