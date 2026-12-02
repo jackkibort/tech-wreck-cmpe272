@@ -44,6 +44,17 @@ class EmployeeSearchIT {
   }
 
   @Test
+  void tcApi10_searchByFullName_matchesFirstAndLastNameInEitherOrder() throws Exception {
+    search("q", "Georgi Facello")
+        .andExpect(jsonPath("$.totalElements").value(1))
+        .andExpect(jsonPath("$.content[0].empNo").value(10001));
+    search("q", "facello  geo")
+        .andExpect(jsonPath("$.totalElements").value(1))
+        .andExpect(jsonPath("$.content[0].empNo").value(10001));
+    search("q", "Georgi Nobody").andExpect(jsonPath("$.totalElements").value(0));
+  }
+
+  @Test
   void tcApi10_likeWildcardsInNameAreLiteral() throws Exception {
     search("q", "%").andExpect(jsonPath("$.totalElements").value(0));
     search("q", "_").andExpect(jsonPath("$.totalElements").value(0));

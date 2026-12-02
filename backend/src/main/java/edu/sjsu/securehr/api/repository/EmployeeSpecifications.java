@@ -99,18 +99,34 @@ public final class EmployeeSpecifications {
   }
 
   /**
-   * Prefix match on first or last name. Prefix (not substring) matching lets MySQL use the name
-   * indexes; the column collation is case-insensitive.
+   * Prefix match on names. One word matches the start of the first or the last name. Two or more
+   * words are read as a full name: the first word matches the start of one name and the rest the
+   * start of the other, in either order, so "Georgi Fac" and "Facello Georgi" both find Georgi
+   * Facello. Prefix (not substring) matching lets MySQL use the name indexes; the column collation
+   * is case-insensitive.
    */
   static Specification<Employee> nameStartsWith(String q) {
     if (q == null || q.isBlank()) {
       return null;
     }
-    String pattern = escapeLike(q.strip()) + "%";
+    String[] words = q.strip().split("\\s+", 2);
+    if (words.length == 1) {
+      String pattern = escapeLike(words[0]) + "%";
+      return (root, query, cb) ->
+          cb.or(
+              cb.like(root.get("lastName"), pattern, LIKE_ESCAPE),
+              cb.like(root.get("firstName"), pattern, LIKE_ESCAPE));
+    }
+    String first = escapeLike(words[0]) + "%";
+    String rest = escapeLike(words[1]) + "%";
     return (root, query, cb) ->
         cb.or(
-            cb.like(root.get("lastName"), pattern, LIKE_ESCAPE),
-            cb.like(root.get("firstName"), pattern, LIKE_ESCAPE));
+            cb.and(
+                cb.like(root.get("firstName"), first, LIKE_ESCAPE),
+                cb.like(root.get("lastName"), rest, LIKE_ESCAPE)),
+            cb.and(
+                cb.like(root.get("lastName"), first, LIKE_ESCAPE),
+                cb.like(root.get("firstName"), rest, LIKE_ESCAPE)));
   }
 
   static Specification<Employee> hasCurrentTitle(String title) {

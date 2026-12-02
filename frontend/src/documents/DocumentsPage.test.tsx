@@ -24,13 +24,14 @@ afterEach(() => {
 });
 
 describe('TC-UI-01 documents page hides HR controls', () => {
-  it('employee sees download only: no upload form and no delete button', async () => {
+  it('employee sees view and download only: no upload form and no delete button', async () => {
     renderWithSession(<DocumentsPage />, {
       user: USERS.employee,
       api: { 'GET /api/documents': list },
     });
 
     const row = (await screen.findByRole('cell', { name: 'Payslip November 2026' })).closest('tr')!;
+    expect(within(row).getByRole('button', { name: /View/ })).toBeInTheDocument();
     expect(within(row).getByRole('button', { name: /Download/ })).toBeInTheDocument();
     expect(within(row).queryByRole('button', { name: /Delete/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('form', { name: 'Upload a document' })).not.toBeInTheDocument();
@@ -75,6 +76,48 @@ describe('Documents (UC-07, UC-08)', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Download/ }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Not your document.');
+  });
+
+  it('View opens the document in a new tab', async () => {
+    const tab = { location: { href: '' }, close: vi.fn() };
+    vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window);
+    URL.createObjectURL = vi.fn(() => 'blob:https://securehr.local/doc-1');
+    URL.revokeObjectURL = vi.fn();
+    const { api } = renderWithSession(<DocumentsPage />, {
+      user: USERS.employee,
+      api: {
+        'GET /api/documents': list,
+        [`GET /api/documents/${payslip.id}/content`]: {
+          body: '%PDF-1.4',
+          headers: { 'Content-Type': 'application/pdf' },
+        },
+      },
+    });
+
+    await userEvent.click(await screen.findByRole('button', { name: /View/ }));
+
+    await waitFor(() => {
+      expect(tab.location.href).toBe('blob:https://securehr.local/doc-1');
+    });
+    expect(api.requested()).toContain(`GET /api/documents/${payslip.id}/content`);
+    expect(tab.close).not.toHaveBeenCalled();
+  });
+
+  it('TC-UI-02: a denied view closes the new tab and shows the 403 message', async () => {
+    const tab = { location: { href: '' }, close: vi.fn() };
+    vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window);
+    renderWithSession(<DocumentsPage />, {
+      user: USERS.employee,
+      api: {
+        'GET /api/documents': list,
+        [`GET /api/documents/${payslip.id}/content`]: errorBody(403, 'Not your document.'),
+      },
+    });
+
+    await userEvent.click(await screen.findByRole('button', { name: /View/ }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not your document.');
+    expect(tab.close).toHaveBeenCalled();
   });
 
   it('HR Admin deletes after confirming, then the list reloads', async () => {

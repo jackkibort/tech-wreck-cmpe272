@@ -40,3 +40,20 @@ export function saveBlob(blob: Blob, fileName: string): void {
   link.remove();
   URL.revokeObjectURL(url);
 }
+
+/**
+ * Shows a file in a browser tab opened beforehand with `window.open`. Falls back to the current
+ * tab's download when the tab couldn't be opened (pop-ups blocked). The object URL is released
+ * after a minute, long enough for the tab to load it.
+ */
+export function openBlob(blob: Blob, tab: Window | null): void {
+  const url = URL.createObjectURL(blob);
+  if (tab) {
+    tab.location.href = url;
+  } else {
+    window.location.assign(url);
+  }
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 60_000);
+}

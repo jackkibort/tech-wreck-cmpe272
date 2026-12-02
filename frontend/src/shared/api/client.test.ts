@@ -106,5 +106,17 @@ describe('fileNameFrom', () => {
   it('falls back when the header is missing', () => {
     expect(fileNameFrom(null, 'download.pdf')).toBe('download.pdf');
     expect(fileNameFrom('attachment; filename=payslip.pdf', 'x')).toBe('payslip.pdf');
+    expect(
+      fileNameFrom(
+        `attachment; filename="=?UTF-8?Q?payslip-10012.pdf?="; filename*=UTF-8''payslip-10012.pdf`,
+        'x',
+      ),
+    ).toBe('payslip-10012.pdf');
+    expect(fileNameFrom(`attachment; filename*=UTF-8''r%C3%A9sum%C3%A9.pdf`, 'x')).toBe(
+      'résumé.pdf',
+    );
+    expect(fileNameFrom('attachment; filename="=?UTF-8?Q?x?="', 'download.pdf')).toBe(
+      'download.pdf',
+    );
   });
 });
