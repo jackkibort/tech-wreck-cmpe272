@@ -57,10 +57,25 @@ export function toQueryString(params: QueryParams | undefined): string {
   return text ? `?${text}` : '';
 }
 
-/** Extracts the file name from a Content-Disposition header. */
+/**
+ * Extracts the file name from a Content-Disposition header. Prefers the RFC 6266 `filename*`
+ * form (UTF-8, percent-encoded), which Spring sends next to an RFC 2047-encoded `filename`.
+ */
 export function fileNameFrom(disposition: string | null, fallback: string): string {
-  const match = disposition ? /filename="?([^";]+)"?/i.exec(disposition) : null;
-  return match?.[1] ?? fallback;
+  if (!disposition) {
+    return fallback;
+  }
+  const extended = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(disposition);
+  if (extended?.[1]) {
+    try {
+      return decodeURIComponent(extended[1].trim());
+    } catch {
+      // Malformed percent-encoding: fall through to the plain form.
+    }
+  }
+  const plain = /filename\s*=\s*"?([^";]+)"?/i.exec(disposition);
+  const name = plain?.[1]?.trim();
+  return name && !name.startsWith('=?') ? name : fallback;
 }
 
 function isApiErrorBody(value: unknown): value is ApiErrorBody {

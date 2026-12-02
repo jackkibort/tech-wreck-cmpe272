@@ -120,28 +120,48 @@ fi
 TMP_DIR="$(mktemp -d)"
 trap 'restore_client; rm -rf "${TMP_DIR}"' EXIT
 
+# Escapes the characters that are special inside a PDF string: backslash and parentheses.
+pdf_escape() {
+  local t="${1//\\/\\\\}"
+  t="${t//(/\\(}"
+  printf '%s' "${t//)/\\)}"
+}
+
+# Writes a small, valid one-page PDF (Helvetica text) that any viewer can open: a title, then
+# one line per remaining argument. Byte offsets in the cross-reference table are measured, not
+# guessed. Text must be plain ASCII.
 make_pdf() {
-  local path="$1" text="$2"
-  cat <<PDF> "${path}"
-%PDF-1.4
-1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
-2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
-3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >> endobj
-4 0 obj << /Length ${#text} >> stream
-BT /F1 12 Tf 72 720 Td (${text}) Tj ET
-endstream endobj
-xref
-0 5
-0000000000 65535 f 
-0000000009 00000 n 
-0000000058 00000 n 
-0000000115 00000 n 
-0000000202 00000 n 
-trailer << /Size 5 /Root 1 0 R >>
-startxref
-290
-%%EOF
-PDF
+  local path="$1" title="$2"
+  shift 2
+  local content y=690 line
+  content="BT /F1 18 Tf 72 730 Td ($(pdf_escape "${title}")) Tj ET"
+  for line in "$@"; do
+    content+=$'\n'"BT /F1 11 Tf 72 ${y} Td ($(pdf_escape "${line}")) Tj ET"
+    y=$((y - 18))
+  done
+  local length
+  length=$(printf '%s' "${content}" | LC_ALL=C wc -c | tr -d ' ')
+
+  local objects=(
+    "<< /Type /Catalog /Pages 2 0 R >>"
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>"
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>"
+    "<< /Length ${length} >>"$'\n'"stream"$'\n'"${content}"$'\n'"endstream"
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+  )
+  local offsets=() i
+  printf '%%PDF-1.4\n' > "${path}"
+  for i in "${!objects[@]}"; do
+    offsets+=("$(LC_ALL=C wc -c < "${path}" | tr -d ' ')")
+    printf '%d 0 obj\n%s\nendobj\n' "$((i + 1))" "${objects[$i]}" >> "${path}"
+  done
+  local xref
+  xref=$(LC_ALL=C wc -c < "${path}" | tr -d ' ')
+  {
+    printf 'xref\n0 %d\n0000000000 65535 f \n' "$(( ${#objects[@]} + 1 ))"
+    for i in "${offsets[@]}"; do printf '%010d 00000 n \n' "${i}"; done
+    printf 'trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n' "$(( ${#objects[@]} + 1 ))" "${xref}"
+  } >> "${path}"
 }
 
 EXISTING_IDS="$(
@@ -169,11 +189,48 @@ upload_doc() {
   echo "Seeded [${category}] ${title}${owner:+ (emp_no=${owner})}"
 }
 
-make_pdf "${TMP_DIR}/handbook.pdf" "SecureHR Employee Handbook 2026"
-make_pdf "${TMP_DIR}/security-policy.pdf" "SecureHR Acceptable Use and Data Security Policy"
-make_pdf "${TMP_DIR}/payslip-10012.pdf" "Payslip Nov 2026 - Employee 10012"
-make_pdf "${TMP_DIR}/review-10012.pdf" "Annual Performance Review 2026 - Employee 10012"
-make_pdf "${TMP_DIR}/payslip-110567.pdf" "Payslip Nov 2026 - Manager 110567"
+SAMPLE="Sample document generated for the SecureHR demo. Not a real record."
+make_pdf "${TMP_DIR}/handbook.pdf" "SecureHR Employee Handbook 2026" \
+  "1. Working hours: core hours are 10:00 to 16:00, Monday to Friday." \
+  "2. Time off: 20 days of paid leave a year, requested in the HR portal." \
+  "3. Conduct: treat colleagues with respect; report concerns to HR." \
+  "4. Your data: you can see your own record and payslips in SecureHR." \
+  "" "${SAMPLE}"
+make_pdf "${TMP_DIR}/security-policy.pdf" "Acceptable Use and Data Security Policy" \
+  "1. Sign in only with your own account; never share passwords or one-time codes." \
+  "2. Open only the employee records your role needs." \
+  "3. Every view of salary data and every document download is audited." \
+  "4. Report lost devices or suspicious messages to security right away." \
+  "" "${SAMPLE}"
+make_pdf "${TMP_DIR}/payslip-10012.pdf" "Payslip - November 2026" \
+  "Employee: Patricio Bridgland (no. 10012)" \
+  "Department: Development    Title: Senior Engineer" \
+  "Pay period: 1 Nov 2026 - 30 Nov 2026" \
+  "" \
+  "Gross pay:          4,535.25" \
+  "Federal tax:         -680.29" \
+  "Social Security:     -281.19" \
+  "Medicare:             -65.76" \
+  "Net pay:            3,508.01" \
+  "" "${SAMPLE}"
+make_pdf "${TMP_DIR}/review-10012.pdf" "Annual Performance Review 2026" \
+  "Employee: Patricio Bridgland (no. 10012)    Reviewer: Leon DasSarma" \
+  "Overall rating: Exceeds expectations" \
+  "" \
+  "Strengths: reliable delivery of the search service; mentors new engineers." \
+  "Goals for 2027: lead the API performance work; present at the engineering forum." \
+  "" "${SAMPLE}"
+make_pdf "${TMP_DIR}/payslip-110567.pdf" "Payslip - November 2026" \
+  "Employee: Leon DasSarma (no. 110567)" \
+  "Department: Development    Title: Manager" \
+  "Pay period: 1 Nov 2026 - 30 Nov 2026" \
+  "" \
+  "Gross pay:          6,250.00" \
+  "Federal tax:       -1,062.50" \
+  "Social Security:     -387.50" \
+  "Medicare:             -90.63" \
+  "Net pay:            4,709.37" \
+  "" "${SAMPLE}"
 
 upload_doc "${TMP_DIR}/handbook.pdf" "POLICY" "Employee Handbook 2026"
 upload_doc "${TMP_DIR}/security-policy.pdf" "POLICY" "Information Security Policy"

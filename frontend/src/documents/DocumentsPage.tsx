@@ -6,7 +6,7 @@ import { useApiClient } from '../shared/api/apiClientContext';
 import { ErrorMessage } from '../shared/components/ErrorMessage';
 import { Loading } from '../shared/components/Loading';
 import { Pagination } from '../shared/components/Pagination';
-import { formatBytes, saveBlob } from '../shared/format';
+import { formatBytes, openBlob, saveBlob } from '../shared/format';
 import { useApiResource } from '../shared/hooks/useApiResource';
 
 import {
@@ -20,8 +20,8 @@ import {
 import { UploadForm } from './UploadForm';
 
 /**
- * UC-07 / UC-08: lists the documents the Document API lets the caller see, with download for
- * everyone and upload/delete for HR Admins. The API enforces the Section 10.2 matrix.
+ * UC-07 / UC-08: lists the documents the Document API lets the caller see, with view and
+ * download for everyone and upload/delete for HR Admins. The API enforces the Section 10.2 matrix.
  */
 export function DocumentsPage() {
   const session = useSession();
@@ -46,6 +46,23 @@ export function DocumentsPage() {
       const file = await downloadDocument(client, document);
       saveBlob(file.blob, file.fileName);
     } catch (error) {
+      setActionError(error);
+    }
+  };
+
+  /**
+   * Opens the document in a new tab. The tab is opened before the request so the browser
+   * doesn't treat it as a pop-up; the file is fetched with the access token (so it is
+   * authorized and audited like a download) and shown from memory.
+   */
+  const view = async (document: DocumentMetadata) => {
+    setActionError(undefined);
+    const tab = window.open('', '_blank');
+    try {
+      const file = await downloadDocument(client, document);
+      openBlob(file.blob, tab);
+    } catch (error) {
+      tab?.close();
       setActionError(error);
     }
   };
@@ -120,6 +137,13 @@ export function DocumentsPage() {
                     <td>{formatBytes(document.size)}</td>
                     <td>{document.uploadedAt.slice(0, 10)}</td>
                     <td className="actions">
+                      <button
+                        type="button"
+                        className="button button-secondary"
+                        onClick={() => void view(document)}
+                      >
+                        View<span className="sr-only"> {document.title}</span>
+                      </button>
                       <button
                         type="button"
                         className="button button-secondary"
