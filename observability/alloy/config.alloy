@@ -81,6 +81,34 @@ loki.process "log_type" {
     }
   }
 
+  // Brute-force lockouts (5 failures, Section 8.3) are a separate Keycloak event, for example:
+  //   2026-12-02 05:41:47,075 INFO [org.keycloak.events] (kc-bruteforce-...)
+  //   type="USER_DISABLED_BY_TEMPORARY_LOCKOUT", ..., userId="f1d3...", ipAddress="172.25.0.9", ...
+  // Each becomes an ACCOUNT_LOCKOUT audit line for the Account lockouts panel. The event carries
+  // Keycloak's user ID but no username; the username shows in the LOGIN_FAILURE lines before it.
+  stage.match {
+    selector = "{service=~\"keycloak|staging-keycloak\"} |~ \"\\\\[org\\\\.keycloak\\\\.events\\\\].* type=\\\"?USER_DISABLED_BY_(TEMPORARY|PERMANENT)_LOCKOUT\\\"?,\""
+
+    stage.regex {
+      expression = "^(?P<kc_date>\\d{4}-\\d{2}-\\d{2}) (?P<kc_time>\\d{2}:\\d{2}:\\d{2}),(?P<kc_ms>\\d{3})"
+    }
+    stage.regex {
+      expression = "userId=\"(?P<kc_user_id>[^\"]*)\""
+    }
+    stage.regex {
+      expression = "ipAddress=\"(?P<kc_ip>[^\"]*)\""
+    }
+
+    stage.template {
+      source   = "audit_line"
+      template = "{\"timestamp\":\"{{ .kc_date }}T{{ .kc_time }}.{{ .kc_ms }}Z\",\"service\":\"keycloak\",\"log_type\":\"audit\",\"event_type\":\"ACCOUNT_LOCKOUT\",\"actor_username\":null,\"actor_emp_no\":null,\"actor_roles\":[],\"target_emp_no\":null,\"resource\":\"keycloak:user/{{ Replace .kc_user_id \"\\\"\" \"\" -1 }}\",\"outcome\":\"DENIED\",\"source_ip\":\"{{ .kc_ip }}\",\"request_id\":\"\"}"
+    }
+
+    stage.output {
+      source = "audit_line"
+    }
+  }
+
   stage.json {
     expressions = { log_type = "log_type" }
   }
