@@ -52,6 +52,11 @@ class EmployeeSearchIT {
         .andExpect(jsonPath("$.totalElements").value(1))
         .andExpect(jsonPath("$.content[0].empNo").value(10001));
     search("q", "Georgi Nobody").andExpect(jsonPath("$.totalElements").value(0));
+    // Full names are longer than one name: up to 14 + 1 + 16 characters are accepted.
+    search("q", "Georgiiiiiiiiii Facelloooooooooo").andExpect(status().isBadRequest());
+    search("q", "Georgiiiiiiiiii Facellooooooooo")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(0));
   }
 
   @Test

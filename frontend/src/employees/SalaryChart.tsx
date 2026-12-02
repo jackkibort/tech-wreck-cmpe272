@@ -30,7 +30,7 @@ export function SalaryChart({ salaries }: { salaries: SalaryRecord[] }) {
             <XAxis dataKey="date" minTickGap={24} />
             <YAxis tickFormatter={(value: number) => formatSalary(value)} width={80} />
             <Tooltip formatter={(value) => formatSalary(Number(value))} />
-            <Line type="stepAfter" dataKey="salary" stroke="#1d4ed8" strokeWidth={2} dot={false} />
+            <Line type="stepAfter" dataKey="salary" stroke="#1f7a70" strokeWidth={2} dot={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>

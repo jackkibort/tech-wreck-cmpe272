@@ -1,14 +1,26 @@
-/* SecureHR portal styles. Colours meet WCAG AA contrast on their backgrounds (Section 12.3). */
+/*
+ * SecureHR portal styles: navy sidebar, teal actions, amber highlights (the same palette as the
+ * project slides). Colours meet WCAG AA contrast on their backgrounds (Section 12.3). Fonts are
+ * system fonts only: the portal's Content-Security-Policy allows no external font hosts.
+ */
 :root {
-  --blue: #1d4ed8;
-  --blue-dark: #1e3a8a;
-  --text: #111827;
-  --muted: #4b5563;
-  --border: #d1d5db;
+  --ink: #1b2430; /* sidebar, headings */
+  --ink-soft: #2e3a4b;
+  --teal: #1f7a70; /* actions and links: 5.1:1 on white */
+  --teal-dark: #155d55;
+  --teal-tint: #e3f2ef;
+  --amber: #e09f3e; /* highlights on the navy sidebar only: 7.3:1 on --ink */
+  --amber-tint: #fdf1dd;
+  --text: #1b2430;
+  --muted: #55606e; /* 6.4:1 on white */
+  --border: #dde2e8;
   --surface: #ffffff;
-  --background: #f3f4f6;
-  --danger: #b91c1c;
+  --background: #f4f6f8;
+  --danger: #b42318;
   --success: #166534;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(27, 36, 48, 0.06), 0 4px 14px rgba(27, 36, 48, 0.06);
+  --heading-font: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
   font-family:
     system-ui,
     -apple-system,
@@ -17,7 +29,7 @@
     sans-serif;
   color: var(--text);
   background: var(--background);
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 * {
@@ -28,12 +40,36 @@ body {
   margin: 0;
 }
 
+h1,
+h2,
+h3 {
+  font-family: var(--heading-font);
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+h1 {
+  font-size: 2rem;
+  margin: 0.25rem 0 1.25rem;
+}
+
+h2 {
+  font-size: 1.35rem;
+  margin: 1.75rem 0 0.75rem;
+}
+
 a {
-  color: var(--blue);
+  color: var(--teal);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--teal-dark);
 }
 
 :focus-visible {
-  outline: 3px solid var(--blue);
+  outline: 3px solid var(--amber);
   outline-offset: 2px;
 }
 
@@ -60,90 +96,213 @@ a {
   z-index: 10;
   background: var(--surface);
   padding: 0.5rem 1rem;
+  border-radius: 8px;
+}
+
+/* ---------- Frame: a navy sidebar beside the page (top bar on narrow screens) ---------- */
+#root:has(> .app-header) {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  min-height: 100vh;
 }
 
 .app-header {
+  position: sticky;
+  top: 0;
+  height: 100vh;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.75rem 1.5rem;
-  background: var(--blue-dark);
+  flex-direction: column;
+  gap: 1.75rem;
+  padding: 1.5rem 1rem;
+  background: var(--ink);
   color: #fff;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 0.5rem;
+  font-family: var(--heading-font);
+  font-weight: 700;
+  font-size: 1.35rem;
+  letter-spacing: 0.01em;
+}
+
+/* A shield mark drawn in CSS (data: images are allowed by the portal's CSP). */
+.brand::before {
+  content: '';
+  width: 26px;
+  height: 30px;
+  flex: none;
+  background: var(--amber);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28'%3E%3Cpath d='M12 0 24 4.5V13c0 7.3-5.1 13-12 15C5.1 26 0 20.3 0 13V4.5Z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
 }
 
 .app-header nav {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 0.25rem;
   flex: 1;
 }
 
-.brand {
-  font-weight: 700;
-  font-size: 1.15rem;
-}
-
 .nav-link {
-  color: #fff;
+  position: relative;
+  color: #d8dee6;
   text-decoration: none;
-  padding: 0.35rem 0.75rem;
-  border-radius: 6px;
+  padding: 0.6rem 0.85rem;
+  border-radius: 8px;
+  font-weight: 500;
 }
 
-.nav-link.active,
 .nav-link:hover {
-  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  background: var(--ink-soft);
+}
+
+.nav-link.active {
+  color: #fff;
+  background: var(--ink-soft);
+}
+
+.nav-link.active::before {
+  content: '';
+  position: absolute;
+  left: -1rem;
+  top: 0.45rem;
+  bottom: 0.45rem;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--amber);
 }
 
 .user-menu {
   display: flex;
-  align-items: center;
-  gap: 0.75rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.6rem;
+  padding: 1rem 0.5rem 0;
+  border-top: 1px solid var(--ink-soft);
 }
 
 .user-menu .muted {
-  color: #e5e7eb;
+  color: var(--amber);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.app-header .button-secondary {
+  background: transparent;
+  color: #fff;
+  border-color: #5b6878;
+}
+
+.app-header .button-secondary:hover {
+  background: var(--ink-soft);
+  border-color: #fff;
 }
 
 .page {
-  max-width: 1100px;
+  width: 100%;
+  max-width: 1120px;
   margin: 0 auto;
-  padding: 1.5rem;
+  padding: 2.25rem 2.5rem 3rem;
+}
+
+.page:focus {
+  outline: none;
 }
 
 .centered {
   max-width: 560px;
-  margin: 4rem auto;
-  padding: 0 1rem;
+  margin: 5rem auto;
+  padding: 2rem;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
 
+@media (max-width: 800px) {
+  #root:has(> .app-header) {
+    display: block;
+  }
+
+  .app-header {
+    position: static;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+  }
+
+  .app-header nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .nav-link.active::before {
+    display: none;
+  }
+
+  .user-menu {
+    flex-direction: row;
+    align-items: center;
+    border-top: 0;
+    padding: 0;
+  }
+
+  .page {
+    padding: 1.5rem 1rem;
+  }
+}
+
+/* ---------- Surfaces ---------- */
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 1rem 1.25rem;
-  margin-bottom: 1rem;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.25rem;
 }
 
+/* ---------- Buttons and form controls ---------- */
 .button {
   font: inherit;
+  font-weight: 600;
   cursor: pointer;
-  border: 1px solid var(--blue);
-  background: var(--blue);
+  border: 1px solid var(--teal);
+  background: var(--teal);
   color: #fff;
-  border-radius: 6px;
-  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  padding: 0.45rem 1.1rem;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--teal-dark);
+  border-color: var(--teal-dark);
 }
 
 .button:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
 .button-secondary {
   background: var(--surface);
-  color: var(--blue);
+  color: var(--teal);
+}
+
+.button-secondary:hover:not(:disabled) {
+  background: var(--teal-tint);
+  color: var(--teal-dark);
 }
 
 .button-danger {
@@ -152,13 +311,26 @@ a {
   color: var(--danger);
 }
 
+.button-danger:hover:not(:disabled) {
+  background: #fdecea;
+  border-color: var(--danger);
+}
+
 .filters,
 .upload-form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 0.75rem 1rem;
+  gap: 0.9rem 1.1rem;
   align-items: end;
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.filters {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.1rem 1.25rem;
 }
 
 .upload-form h2 {
@@ -169,30 +341,50 @@ a {
 label {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.3rem;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
 }
 
 .inline-label {
   display: inline-flex;
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
 }
 
 input,
 select {
   font: inherit;
+  font-size: 0.95rem;
   font-weight: 400;
-  padding: 0.4rem 0.5rem;
-  border: 1px solid #6b7280;
-  border-radius: 6px;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--text);
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #b9c1cb;
+  border-radius: 8px;
   background: var(--surface);
 }
 
+input:focus,
+select:focus {
+  border-color: var(--teal);
+  outline: 3px solid var(--teal-tint);
+  outline-offset: 0;
+}
+
+/* ---------- Tables ---------- */
 .table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
   margin-bottom: 1rem;
 }
 
@@ -202,11 +394,29 @@ select {
   padding: 0.5rem 0;
 }
 
-.table th,
+.table th {
+  text-align: left;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  background: #f8fafb;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
 .table td {
   text-align: left;
-  padding: 0.5rem 0.75rem;
+  padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--border);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody tr:hover td {
+  background: #f8fbfa;
 }
 
 .table .actions {
@@ -218,34 +428,45 @@ select {
   display: flex;
   align-items: center;
   gap: 1rem;
+  color: var(--muted);
 }
 
+/* ---------- Employee details ---------- */
 .details {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 0.35rem 1.5rem;
+  gap: 0.55rem 2rem;
 }
 
 .details dt {
+  font-size: 0.82rem;
   font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  align-self: center;
 }
 
 .details dd {
   margin: 0;
+  font-weight: 500;
 }
 
 .badge {
   display: inline-block;
-  margin-left: 0.5rem;
-  padding: 0.1rem 0.5rem;
+  margin-left: 0.6rem;
+  padding: 0.15rem 0.6rem;
   border-radius: 999px;
-  background: #dbeafe;
-  color: var(--blue-dark);
-  font-size: 0.8rem;
-  font-weight: 600;
+  background: var(--amber-tint);
+  color: #7a4a08;
+  font-family: system-ui, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   vertical-align: middle;
 }
 
+/* ---------- Org chart ---------- */
 .org-chain {
   list-style: none;
   padding: 0;
@@ -258,9 +479,10 @@ select {
   align-items: center;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 0.75rem 1rem;
-  margin: 0 auto 1.5rem;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 0.9rem 1.1rem;
+  margin: 0 auto 1.75rem;
   max-width: 480px;
   position: relative;
 }
@@ -268,29 +490,32 @@ select {
 .org-node + .org-node::before {
   content: '';
   position: absolute;
-  top: -1.5rem;
+  top: -1.75rem;
   left: 50%;
-  height: 1.5rem;
-  border-left: 2px solid var(--border);
+  height: 1.75rem;
+  border-left: 2px dashed #b9c1cb;
 }
 
 .org-node.current {
-  border-color: var(--blue);
-  border-width: 2px;
+  border: 2px solid var(--teal);
+  background: var(--teal-tint);
 }
 
+/* ---------- Salary chart ---------- */
 .chart {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 0.5rem;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1rem 0.75rem 0.5rem;
   margin-bottom: 0.75rem;
 }
 
+/* ---------- Messages ---------- */
 .alert {
-  border-radius: 8px;
-  padding: 0.75rem 1rem;
-  margin-bottom: 1rem;
+  border-radius: var(--radius);
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 1.25rem;
   border: 1px solid;
 }
 
@@ -303,14 +528,14 @@ select {
 }
 
 .alert-error {
-  background: #fef2f2;
-  border-color: #fecaca;
-  color: #7f1d1d;
+  background: #fdf3f2;
+  border-color: #f5c6c1;
+  color: #7a1c14;
 }
 
 .alert-success {
-  background: #f0fdf4;
-  border-color: #bbf7d0;
+  background: #eef8f1;
+  border-color: #bfe3cb;
   color: var(--success);
 }
 

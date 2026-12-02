@@ -262,8 +262,10 @@ components:
     Q:
       name: q
       in: query
-      description: Name prefix, matched case-insensitively against first or last name.
-      schema: { type: string, minLength: 1, maxLength: 16 }
+      description: >-
+        Name prefix, matched case-insensitively against first or last name. Two words are a
+        full name: first and last name prefixes, in either order.
+      schema: { type: string, minLength: 1, maxLength: 31 }
     DeptNo:
       name: deptNo
       in: query
