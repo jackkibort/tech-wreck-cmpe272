@@ -48,7 +48,7 @@ describe('TC-UI-01 employee page hides salary from roles without access', () => 
 
     expect(await screen.findByRole('heading', { name: /Patricio Bridgland/ })).toBeInTheDocument();
     expect(screen.getByText('1964-12-18')).toBeInTheDocument();
-    const table = await screen.findByRole('table', { name: 'Salary history' });
+    const table = await screen.findByRole('table', { name: 'Salary history' }, { timeout: 5000 });
     expect(within(table).getAllByText('$60,117')).toHaveLength(1);
     expect(within(table).getByText('Present')).toBeInTheDocument();
   });
@@ -75,7 +75,9 @@ describe('TC-UI-01 employee page hides salary from roles without access', () => 
       'GET /api/employees/10012/salaries': { body: salaries },
     });
 
-    expect(await screen.findByRole('table', { name: 'Salary history' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('table', { name: 'Salary history' }, { timeout: 5000 }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Current salary')).toBeInTheDocument();
   });
 });

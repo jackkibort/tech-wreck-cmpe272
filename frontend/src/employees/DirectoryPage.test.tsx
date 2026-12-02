@@ -40,7 +40,7 @@ describe('Directory search (UC-02)', () => {
       api: { 'GET /api/departments': { body: departments }, 'GET /api/employees': page },
     });
 
-    await userEvent.type(screen.getByLabelText('Name starts with'), 'Brid');
+    await userEvent.type(screen.getByLabelText('Name'), 'Brid');
     await screen.findByRole('option', { name: 'Development' });
     await userEvent.selectOptions(screen.getByLabelText('Department'), 'd005');
     await userEvent.click(screen.getByRole('button', { name: 'Search' }));

@@ -34,16 +34,16 @@ export function SearchFilters({ initial, submitLabel, onSubmit }: Props) {
   return (
     <form className="filters" onSubmit={submit} aria-label="Search filters">
       <label>
-        Name starts with
+        Name
         <input
           type="search"
           name="q"
-          maxLength={16}
+          maxLength={31}
           value={filters.q ?? ''}
           onChange={(event) => {
             update('q')(event.target.value);
           }}
-          placeholder="e.g. Bridgland"
+          placeholder="First, last or full name"
         />
       </label>
       <label>
